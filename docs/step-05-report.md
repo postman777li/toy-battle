@@ -1,6 +1,6 @@
 # 第五步：城堡对局界面
 
-日期：2026-12-02。版本0.5.0。试玩入口：/demo，目标公网地址https://toy-battle-nzpy.onrender.com/demo。
+日期：2026-12-02。版本0.5.0。试玩入口：/demo，公网地址https://toy-battle-nzpy.onrender.com/demo。
 
 ## 界面与交互
 
@@ -31,6 +31,6 @@
 
 ## 发布
 
-源码继续保存在E:/玩具大乱斗，仅推送postman777li/toy-battle的main。使用原有本项目Render免费服务手动部署，不修改其他游戏项目，不新建付费资源或数据库。公网部署与验证结果在发布后记录到docs/review/step-05-validation.json。
+源码继续保存在E:/玩具大乱斗，仅推送postman777li/toy-battle的main。使用原有本项目Render免费服务手动部署，不修改其他游戏项目，不新建付费资源或数据库。上线代码41ac6ac（界面主体96da2bc），Render部署dep-dc7s1blg1s2s73fv8uv0成功。公网HTTP试玩连锁、浏览器17位置及图片加载、既有房间WSS创建/加入/准备/恢复均通过，结果见docs/review/step-05-validation.json。Docker构建必须包含docs/rule-acceptance-cases.json，规则验收测试的类型检查依赖该文件；修正后云端Linux构建通过，本机另验证了隔离构建文件集。
 
 下一步为第六步：房间座位认证、双方固定视角、实时对局状态推送和服务端确认，接通从邀请到结算的远程闭环。

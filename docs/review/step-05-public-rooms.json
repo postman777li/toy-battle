@@ -1,0 +1,14 @@
+{
+  "status": "passed",
+  "url": "https://toy-battle-nzpy.onrender.com",
+  "health": true,
+  "storage": "memory-preview",
+  "durable": false,
+  "transport": "websocket",
+  "clients": 2,
+  "createJoin": true,
+  "readinessSync": true,
+  "resume": true,
+  "cleanup": true,
+  "scope": "本机两个独立协议客户端通过公网服务验收；不代替两台真实异地设备测试"
+}

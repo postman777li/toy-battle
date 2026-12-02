@@ -11,7 +11,8 @@
   "checks": {
     "typecheck": "passed",
     "productionBuild": "passed",
-    "mapTopology": "passed"
+    "mapTopology": "passed",
+    "isolatedBuildSources": "passed"
   },
   "browser": {
     "desktop": {
@@ -35,7 +36,17 @@
   },
   "render": {
     "url": "https://toy-battle-nzpy.onrender.com/demo",
-    "status": "pending-deploy"
+    "status": "live",
+    "deployedCommit": "41ac6aca21ea81987f70f06943e4577824def2ef",
+    "deploymentId": "dep-dc7s1blg1s2s73fv8uv0",
+    "linuxDockerBuild": "passed",
+    "publicDemo": "passed",
+    "publicRoomWebSocketRegression": "passed",
+    "publicBrowser": {
+      "width": 1440,
+      "nodes": 17,
+      "imagesLoaded": true
+    }
   },
   "scope": "同机界面试玩，凭证授权两席；远程双座位正式对局与真实数据库恢复尚未接通。"
 }
