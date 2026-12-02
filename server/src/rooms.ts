@@ -58,6 +58,7 @@ const roomSchema = z
     version: z.number().int().nonnegative(),
     hostId: z.string().uuid(),
     createdAt: z.number(),
+    lastActiveAt: z.number().optional(),
     players: z.array(playerSchema).min(1).max(2),
     mode: z.enum(["normal", "beginner"]).default("normal"),
     match: z
@@ -84,6 +85,8 @@ export class RoomError extends Error {
 }
 export interface RoomServiceOptions {
   createGame?: (mode: "normal" | "beginner") => GameState;
+  now?: () => number;
+  idleTtlMs?: number;
 }
 const hash = (token: string) =>
   createHash("sha256").update(token).digest("hex");
@@ -99,6 +102,11 @@ export class RoomService {
     private store: RoomStore,
     private options: RoomServiceOptions = {},
   ) {}
+  private now() { return (this.options.now ?? Date.now)(); }
+  private expired(room: Room) {
+    return room.players.every(p => !p.online) &&
+      this.now() - (room.lastActiveAt ?? room.createdAt) >= (this.options.idleTtlMs ?? 7 * 86400000);
+  }
   async initialize() {
     await this.store.initialize();
     for (const raw of await this.store.load()) {
@@ -117,6 +125,7 @@ export class RoomService {
       }
       if (room.players.some((p) => p.online)) room.version++;
       room.players.forEach((p) => (p.online = false));
+      if (this.expired(room)) { await this.store.remove(room.code); continue; }
       this.rooms.set(room.code, room);
     }
   }
@@ -190,6 +199,7 @@ export class RoomService {
     return structuredClone(room);
   }
   private async commit(room: Room) {
+    room.lastActiveAt = this.now();
     await this.store.save(room.code, room);
     this.rooms.set(room.code, room);
   }
@@ -242,7 +252,7 @@ export class RoomService {
             code,
             version: 0,
             hostId: id,
-            createdAt: Date.now(),
+            createdAt: this.now(),
             players: [],
             mode: command.mode ?? "normal",
             match: null,
@@ -279,6 +289,12 @@ export class RoomService {
         const { roomCode, playerId, token } = command.session,
           room = this.get(roomCode),
           p = room.players.find((p) => p.id === playerId);
+        if (this.expired(room)) {
+          await this.store.remove(room.code);
+          this.rooms.delete(room.code);
+          this.onChange(room.code);
+          throw new RoomError("ROOM_NOT_FOUND", "房间长时间无人在线，已过期，请重新邀请。");
+        }
         if (!p || !tokenMatches(token, p.tokenHash))
           throw new RoomError(
             "SESSION_EXPIRED",
@@ -431,6 +447,7 @@ export class RoomService {
         p = room.players.find((p) => p.id === b.playerId);
       if (p) {
         p.online = false;
+        room.lastActiveAt = this.now();
         room.version++;
         this.rooms.set(room.code, room);
         this.onChange(room.code);
@@ -444,5 +461,14 @@ export class RoomService {
   }
   async idle() {
     await this.tail;
+  }
+  pruneExpired(): Promise<void> {
+    return this.serial(async () => {
+      for (const [code, room] of this.rooms) if (this.expired(room)) {
+        await this.store.remove(code);
+        this.rooms.delete(code);
+        this.onChange(code);
+      }
+    });
   }
 }

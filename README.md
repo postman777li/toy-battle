@@ -8,11 +8,11 @@
 
 ## 当前进度
 
-第五步城堡对局界面已完成：高清棋盘与棋子、手牌木架、落点高亮、技能/城堡选择、叠层查看、奖章与胜利页。129项测试通过，包含32个规则场景及64局完整自动对局。
+城堡远程双人对局已可玩，第七与第九步合并交付持久化和发布，其他地图暂停扩展。147项测试通过，包含32个规则场景、64局引擎对局及4局完整协议对局。
 
-[打开公网试玩](https://toy-battle-nzpy.onrender.com/demo)。
+[打开远程联机](https://toy-battle-nzpy.onrender.com/)。
 
-`/demo`提供服务端规则驱动的同机试玩，支持随机新局、连锁示范与收官示范。现有联机房间仍支持邀请、准备与恢复；远程正式对局在第六步接通，试玩链接不会让两台设备进入同一局。
+创建房间并将邀请链接发给朋友，双方准备后由房主开始。`/demo`是独立的同机试玩，支持随机新局、连锁示范与收官示范，不能用其凭证加入远程房间。
 
 引擎调用见[engine-api.md](docs/engine-api.md)，验收见[第四步记录](docs/step-04-report.md)。`pnpm test:engine`可独立验证引擎。
 
@@ -24,9 +24,9 @@
 
 `pnpm check` 执行类型检查、规则引擎/房间测试和地图校验；`pnpm build` 生成前后端生产包；`pnpm start` 启动同源服务。
 
-Render 使用本仓库 Dockerfile、Singapore、Free、单实例、健康检查 `/health`，手动部署。第三步明确配置 `ALLOW_MEMORY_PREVIEW=true`，暂不创建付费数据库。免费服务可能休眠，首次打开需要等待唤醒；服务重启会清空预览房间。`/ready` 返回 durable:false，不能将其当作正式对局持久化。
+Render使用Dockerfile、Singapore、Free、单实例、手动部署。`/health`显示版本，`/ready`检查数据库，持久化部署返回durable:true。免费服务可能休眠，首次打开需要等待唤醒。
 
-Postgres 接口与独立迁移已预留；正式阶段设置本项目独立的 DATABASE_URL，取消内存预览。不得复用其他项目数据库。Postgres 实库恢复尚未验收。公网地址通过 Render 自动提供的 RENDER_EXTERNAL_URL 限制连接来源，自定义域名需设置 PUBLIC_BASE_URL 或 TRUSTED_ORIGINS。
+配置本项目独立Postgres的DATABASE_URL，ALLOW_MEMORY_PREVIEW=false，ENABLE_LOCAL_DEMO=true保留同机试玩。启动自动迁移，动作保存成功后才确认。刷新与重启后用原浏览器身份恢复；双方离线7天后房间过期。免费数据库2027-01-01到期，届时需迁移或升级。公网来源使用RENDER_EXTERNAL_URL，自定义域名设置PUBLIC_BASE_URL或TRUSTED_ORIGINS。配置、备份与回退见[运行说明](docs/operations.md)。
 
 邀请地址只含房间码，会话凭证仅在当前浏览器本地保存，服务端保存摘要。不要将两位玩家放在同一个浏览器配置中当作两种身份；第二位请用朋友的设备或独立浏览器配置。清除本机身份只清除该浏览器凭证，不释放服务端旧座位。
 

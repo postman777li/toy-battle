@@ -41,6 +41,8 @@ function App() {
     [code, setCode] = useState(invite),
     [mode, setMode] = useState<"create" | "join">(invite ? "join" : "create"),
     [rulesMode, setRulesMode] = useState<"normal" | "beginner">("normal");
+  const [service, setService] = useState<{durable: boolean; offlineExpiryHours: number; uiPreview: boolean} | null>(null);
+  useEffect(() => { void fetch('/api/info').then(r => r.ok ? r.json() : null).then(setService).catch(() => {}); }, []);
   function remember(value: Session | null) {
     identity.current = value;
     try {
@@ -126,9 +128,12 @@ function App() {
   useEffect(() => {
     const s = io({ autoConnect: false });
     socket.current = s;
-    s.on("connect", () => {
+    s.on("connect", async () => {
       setOnline(true);
       setError("");
+      // An interrupted command may still be waiting for its acknowledgement.
+      while (busy.current && s.connected) await new Promise(r => setTimeout(r, 50));
+      if (!s.connected) return;
       if (identity.current) {
         if (!invite || identity.current.roomCode === invite)
           void send({ type: "resume", session: identity.current });
@@ -231,7 +236,7 @@ function App() {
           {online ? "服务已连接" : "正在连接…"}
         </span>
       </header>
-      <div className="eyebrow">双人策略桌游 · 远程联机测试版</div>
+      <div className="eyebrow">双人策略桌游 · 城堡远程联机</div>
       <a className="demo-entry" href="/demo">
         <span>城堡场地 · 可体验选兵、放置与技能</span>
         <strong>进入同机试玩</strong>
@@ -476,7 +481,9 @@ function App() {
           <div className="preview-note">
             <strong>邀请 → 加入 → 双方准备 → 房主开始</strong>
             <p>
-              当前为联机测试版。暂用临时存储，服务重启会清空房间与对局；断线重连可继续当前棋局。
+              {service?.durable
+                ? `棋局自动保存，刷新、断线或服务器重启后可恢复。双方离线超过${service.offlineExpiryHours / 24}天的房间自动过期，请保留本浏览器的身份。`
+                : '当前暂用临时存储，服务重启会清空房间与对局；断线重连可继续当前棋局。'}
             </p>
           </div>
         </aside>

@@ -35,7 +35,7 @@ export async function createApplication(options: AppOptions = {}) {
     next();
   });
   app.get("/health", (_req, res) => {
-    res.json({ status: "ok", service: "toy-battle", version: "0.6.0" });
+    res.json({ status: "ok", service: "toy-battle", version: "0.7.0" });
   });
   app.get("/ready", async (_req, res) => {
     const ready = await store.check();
@@ -43,14 +43,15 @@ export async function createApplication(options: AppOptions = {}) {
       status: ready ? "ready" : "unavailable",
       storage: store.durable ? "postgres" : "memory-preview",
       durable: store.durable,
-      stage: "multiplayer-preview",
+      stage: store.durable ? "castle-online" : "multiplayer-preview",
     });
   });
   app.get("/api/info", (_req, res) => {
     res.json({
-      stage: "multiplayer-preview",
+      stage: store.durable ? "castle-online" : "multiplayer-preview",
       durable: store.durable,
-      version: "0.6.0",
+      version: "0.7.0",
+      offlineExpiryHours: (options.roomOptions?.idleTtlMs ?? 7 * 86400000) / 3600000,
       uiPreview,
     });
   });
@@ -181,6 +182,7 @@ export async function createApplication(options: AppOptions = {}) {
                 }
               }
             } catch (error) {
+              if (!(error instanceof RoomError)) console.error(JSON.stringify({event:"room_storage_failed", command:cmd.type}));
               reply =
                 error instanceof RoomError
                   ? { ok: false, code: error.code, message: error.message }
@@ -219,7 +221,12 @@ export async function createApplication(options: AppOptions = {}) {
         });
     });
   });
+  const cleanupTimer = setInterval(() => {
+    void rooms.pruneExpired().catch(() => console.error(JSON.stringify({event:"room_cleanup_failed"})));
+  }, 3600000);
+  cleanupTimer.unref();
   const close = async () => {
+    clearInterval(cleanupTimer);
     await new Promise<void>((resolve) => io.close(() => resolve()));
     await rooms.idle();
     await store.close();

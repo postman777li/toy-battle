@@ -5,11 +5,24 @@ services:
     plan: free
     region: singapore
     numInstances: 1
-    healthCheckPath: /health
+    healthCheckPath: /ready
     autoDeployTrigger: off
     envVars:
       - key: NODE_ENV
         value: production
       - key: ALLOW_MEMORY_PREVIEW
+        value: "false"
+      - key: ENABLE_LOCAL_DEMO
         value: "true"
-# 房间预览与同机界面试玩使用内存；正式对局接入独立DATABASE_URL后关闭该开关。
+      - key: ROOM_IDLE_HOURS
+        value: "168"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: toy-battle-db
+          property: connectionString
+databases:
+  - name: toy-battle-db
+    databaseName: toy_battle
+    plan: free
+    region: singapore
+# 免费数据库30天到期；仅为个人试玩部署，不自动购买套餐。
