@@ -12,6 +12,7 @@ async function client(url:string){const s=io(url,{transports:['websocket'],force
 async function cmd(s:Socket,c:Record<string,unknown>){return await s.timeout(2000).emitWithAck('room.command',{requestId:randomUUID(),...c}) as Reply;}
 function success(r:Reply){if(!r.ok)throw new Error(r.message);return r;}
 describe('真实 Socket.IO 房间协议',()=>{
+ it('生产同源浏览器可在不带 Origin 的轮询握手后连接',async()=>{const a=await createApplication({production:true,origins:['https://toy.example']});cleanup.push(a.close);await new Promise<void>(r=>a.server.listen(0,'127.0.0.1',r));const port=(a.server.address() as {port:number}).port;const s=io(`http://127.0.0.1:${port}`,{transports:['polling'],reconnection:false,extraHeaders:{'Sec-Fetch-Site':'same-origin'}});cleanup.push(async()=>{s.disconnect();});await new Promise<void>((r,j)=>{s.once('connect',r);s.once('connect_error',j);});expect(success(await cmd(s,{type:'create',nickname:'同源'})).room!.players).toHaveLength(1);});
  it('创建、加入、双人准备、满员拒绝、离开转移房主与删除',async()=>{
   const a=await setup(),one=await client(a.url),two=await client(a.url),three=await client(a.url);
   const created=success(await cmd(one,{type:'create',nickname:'红方'}));const code=created.room!.code;
