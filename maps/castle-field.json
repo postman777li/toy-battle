@@ -1,0 +1,433 @@
+{
+  "schemaVersion": 1,
+  "id": "castle-field-video-v1",
+  "displayName": "城堡场地",
+  "rulesetId": "toy-battle-video-v0.1",
+  "orientation": "red-north-blue-south",
+  "artwork": "../UI素材/高清版/boards-official/castle-field.jpg",
+  "artworkSize": {
+    "width": 1540,
+    "height": 2449
+  },
+  "medalGoal": {
+    "red": 7,
+    "blue": 7
+  },
+  "specialBaseEffectsDefault": true,
+  "nodes": [
+    {
+      "id": "HR",
+      "kind": "headquarters",
+      "position": {
+        "x": 0.5,
+        "y": 0.07554103715802368
+      },
+      "owner": "red"
+    },
+    {
+      "id": "T1",
+      "kind": "base",
+      "position": {
+        "x": 0.18831168831168832,
+        "y": 0.09187423438138015
+      }
+    },
+    {
+      "id": "T2",
+      "kind": "base",
+      "position": {
+        "x": 0.8116883116883117,
+        "y": 0.09187423438138015
+      }
+    },
+    {
+      "id": "U1",
+      "kind": "base",
+      "position": {
+        "x": 0.37662337662337664,
+        "y": 0.23478971008574928
+      }
+    },
+    {
+      "id": "U2",
+      "kind": "base",
+      "position": {
+        "x": 0.6168831168831169,
+        "y": 0.23478971008574928
+      }
+    },
+    {
+      "id": "S1",
+      "kind": "special",
+      "position": {
+        "x": 0.16883116883116883,
+        "y": 0.31033074724377296
+      },
+      "effect": "return-other-visible-own-troop"
+    },
+    {
+      "id": "S2",
+      "kind": "special",
+      "position": {
+        "x": 0.8246753246753247,
+        "y": 0.31033074724377296
+      },
+      "effect": "return-other-visible-own-troop"
+    },
+    {
+      "id": "M1",
+      "kind": "base",
+      "position": {
+        "x": 0.21428571428571427,
+        "y": 0.5063291139240507
+      }
+    },
+    {
+      "id": "M2",
+      "kind": "base",
+      "position": {
+        "x": 0.5,
+        "y": 0.5063291139240507
+      }
+    },
+    {
+      "id": "M3",
+      "kind": "base",
+      "position": {
+        "x": 0.7792207792207793,
+        "y": 0.5063291139240507
+      }
+    },
+    {
+      "id": "S3",
+      "kind": "special",
+      "position": {
+        "x": 0.16883116883116883,
+        "y": 0.69416088199265
+      },
+      "effect": "return-other-visible-own-troop"
+    },
+    {
+      "id": "S4",
+      "kind": "special",
+      "position": {
+        "x": 0.8246753246753247,
+        "y": 0.69416088199265
+      },
+      "effect": "return-other-visible-own-troop"
+    },
+    {
+      "id": "L1",
+      "kind": "base",
+      "position": {
+        "x": 0.37662337662337664,
+        "y": 0.7635769701919151
+      }
+    },
+    {
+      "id": "L2",
+      "kind": "base",
+      "position": {
+        "x": 0.6168831168831169,
+        "y": 0.7635769701919151
+      }
+    },
+    {
+      "id": "B1",
+      "kind": "base",
+      "position": {
+        "x": 0.18831168831168832,
+        "y": 0.9105757452021234
+      }
+    },
+    {
+      "id": "B2",
+      "kind": "base",
+      "position": {
+        "x": 0.8116883116883117,
+        "y": 0.9105757452021234
+      }
+    },
+    {
+      "id": "HB",
+      "kind": "headquarters",
+      "position": {
+        "x": 0.5,
+        "y": 0.9309922417313189
+      },
+      "owner": "blue"
+    }
+  ],
+  "edges": [
+    [
+      "HR",
+      "T1"
+    ],
+    [
+      "HR",
+      "T2"
+    ],
+    [
+      "T1",
+      "U1"
+    ],
+    [
+      "T2",
+      "U2"
+    ],
+    [
+      "U1",
+      "S1"
+    ],
+    [
+      "U2",
+      "S2"
+    ],
+    [
+      "S1",
+      "M1"
+    ],
+    [
+      "S2",
+      "M3"
+    ],
+    [
+      "U1",
+      "M1"
+    ],
+    [
+      "U1",
+      "M2"
+    ],
+    [
+      "U2",
+      "M2"
+    ],
+    [
+      "U2",
+      "M3"
+    ],
+    [
+      "M1",
+      "S3"
+    ],
+    [
+      "M3",
+      "S4"
+    ],
+    [
+      "M1",
+      "L1"
+    ],
+    [
+      "M2",
+      "L1"
+    ],
+    [
+      "M2",
+      "L2"
+    ],
+    [
+      "M3",
+      "L2"
+    ],
+    [
+      "S3",
+      "L1"
+    ],
+    [
+      "S4",
+      "L2"
+    ],
+    [
+      "L1",
+      "B1"
+    ],
+    [
+      "L2",
+      "B2"
+    ],
+    [
+      "B1",
+      "HB"
+    ],
+    [
+      "B2",
+      "HB"
+    ]
+  ],
+  "regions": [
+    {
+      "id": "N",
+      "medals": 3,
+      "boundaryNodes": [
+        "HR",
+        "T1",
+        "U1",
+        "M2",
+        "U2",
+        "T2"
+      ],
+      "requiredBases": [
+        "T1",
+        "U1",
+        "M2",
+        "U2",
+        "T2"
+      ],
+      "labelPosition": {
+        "x": 0.5,
+        "y": 0.2939975500204165
+      }
+    },
+    {
+      "id": "NW",
+      "medals": 1,
+      "boundaryNodes": [
+        "U1",
+        "S1",
+        "M1"
+      ],
+      "requiredBases": [
+        "U1",
+        "S1",
+        "M1"
+      ],
+      "labelPosition": {
+        "x": 0.2662337662337662,
+        "y": 0.35116374030216413
+      }
+    },
+    {
+      "id": "NE",
+      "medals": 1,
+      "boundaryNodes": [
+        "U2",
+        "S2",
+        "M3"
+      ],
+      "requiredBases": [
+        "U2",
+        "S2",
+        "M3"
+      ],
+      "labelPosition": {
+        "x": 0.7272727272727273,
+        "y": 0.35116374030216413
+      }
+    },
+    {
+      "id": "MW",
+      "medals": 2,
+      "boundaryNodes": [
+        "U1",
+        "M1",
+        "L1",
+        "M2"
+      ],
+      "requiredBases": [
+        "U1",
+        "M1",
+        "L1",
+        "M2"
+      ],
+      "labelPosition": {
+        "x": 0.35714285714285715,
+        "y": 0.5063291139240507
+      }
+    },
+    {
+      "id": "ME",
+      "medals": 2,
+      "boundaryNodes": [
+        "U2",
+        "M2",
+        "L2",
+        "M3"
+      ],
+      "requiredBases": [
+        "U2",
+        "M2",
+        "L2",
+        "M3"
+      ],
+      "labelPosition": {
+        "x": 0.6363636363636364,
+        "y": 0.5063291139240507
+      }
+    },
+    {
+      "id": "SW",
+      "medals": 1,
+      "boundaryNodes": [
+        "L1",
+        "M1",
+        "S3"
+      ],
+      "requiredBases": [
+        "L1",
+        "M1",
+        "S3"
+      ],
+      "labelPosition": {
+        "x": 0.2662337662337662,
+        "y": 0.6655777868517763
+      }
+    },
+    {
+      "id": "SE",
+      "medals": 1,
+      "boundaryNodes": [
+        "L2",
+        "M3",
+        "S4"
+      ],
+      "requiredBases": [
+        "L2",
+        "M3",
+        "S4"
+      ],
+      "labelPosition": {
+        "x": 0.7272727272727273,
+        "y": 0.6655777868517763
+      }
+    },
+    {
+      "id": "S",
+      "medals": 3,
+      "boundaryNodes": [
+        "HB",
+        "B1",
+        "L1",
+        "M2",
+        "L2",
+        "B2"
+      ],
+      "requiredBases": [
+        "B1",
+        "L1",
+        "M2",
+        "L2",
+        "B2"
+      ],
+      "labelPosition": {
+        "x": 0.5,
+        "y": 0.7145773785218457
+      }
+    }
+  ],
+  "verification": {
+    "layout": "human-traced-from-official-art-and-video",
+    "graph": "passed scripts/validate-castle-map.cjs",
+    "sourceVideoSeconds": [
+      45,
+      50,
+      150,
+      170,
+      175,
+      275
+    ],
+    "goalSource": "用户视频00:50棋盘红方徽章及04:35速查表明确城堡7枚；社区文字5不采用。",
+    "artCoordinates": "目测交互锚点，正式UI按命中区域微调；不改变图拓扑。"
+  }
+}

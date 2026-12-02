@@ -1,0 +1,51 @@
+{
+  "id": "toy-battle-video-v0.1",
+  "version": "0.1.0",
+  "status": "baseline-frozen",
+  "mapId": "castle-field-video-v1",
+  "players": 2,
+  "unitCopiesPerType": 3,
+  "unitTypes": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    "wild"
+  ],
+  "unitsPerPlayer": 24,
+  "removedWithoutInspection": 4,
+  "startingHands": {
+    "firstPlayer": 3,
+    "secondPlayer": 4
+  },
+  "rackLimit": 8,
+  "normalDrawCount": 2,
+  "firstPlayerSelection": "server-random",
+  "specialBasesEnabled": true,
+  "medalGoal": {
+    "red": 7,
+    "blue": 7
+  },
+  "captainResolution": {
+    "troopEffectsBeforeTerrain": true,
+    "specialTriggerPolicy": "one-event-per-placement",
+    "specialQueueOrder": "placement-order-fifo",
+    "eachSpecialEffectOptional": true,
+    "triggerPersistsIfSourceCoveredOrReturned": true,
+    "returnExcludesTriggeringTileInstance": true,
+    "authority": "explicit-user-agreement-2026-12-02"
+  },
+  "checkpointPolicy": "claim-unclaimed-regions-and-check-immediate-win-after-each-atomic-board-change",
+  "noActionsCheck": "only-at-start-of-normal-turn-after-all-effects",
+  "timeoutForfeit": false,
+  "discardRecycle": false,
+  "sources": {
+    "video": "E:/viedo/抖音2026122-668416.mp4",
+    "rulebook": "官方资料/official-rules-zh-Hant.pdf",
+    "playerAidEn": "官方资料/official-player-aid-en.pdf"
+  },
+  "provenanceNote": "队长多次基地触发的相互顺序采用用户约定；并非官方已明确裁定。"
+}

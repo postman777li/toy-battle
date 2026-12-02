@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: toy-battle
+    runtime: docker
+    plan: free
+    region: singapore
+    numInstances: 1
+    healthCheckPath: /health
+    autoDeployTrigger: off
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: ALLOW_MEMORY_PREVIEW
+        value: "true"
+# 房间预览阶段使用内存；正式对局接入独立DATABASE_URL后关闭该开关。

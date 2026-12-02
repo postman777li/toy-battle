@@ -1,0 +1,26 @@
+{
+  "status": "passed",
+  "nodes": 17,
+  "headquarters": 2,
+  "specialBases": 4,
+  "ordinaryBases": 11,
+  "edges": 24,
+  "regions": 8,
+  "totalMedals": 14,
+  "planarFaces": 9,
+  "halfEdges": 48,
+  "connected": true,
+  "regionBoundariesMatchFaces": true,
+  "rotationalTopologyAndMedals": true,
+  "openingAdjacentBases": {
+    "red": [
+      "T1",
+      "T2"
+    ],
+    "blue": [
+      "B1",
+      "B2"
+    ]
+  },
+  "scope": "地图数据结构与拓扑校验；不代表尚未实现的规则引擎测试已经通过。"
+}

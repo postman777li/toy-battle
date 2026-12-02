@@ -1,0 +1,19 @@
+node_modules/
+.pnpm-store/
+coverage/
+dist/
+.env
+.env.*
+!.env.example
+*.sqlite
+*.sqlite-*
+*.db
+*.log
+work/
+官方资料/
+UI素材/
+# 本地历史部署核查不属于新项目的应用源码。
+docs/step-01-environment.md
+docs/step-01-environment.json
+.DS_Store
+Thumbs.db

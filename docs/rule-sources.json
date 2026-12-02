@@ -1,0 +1,21 @@
+{
+  "sources": [
+    {
+      "file": "官方资料/official-rules-zh-Hant.pdf",
+      "sha256": "977c409cd453fd5b1d673939007edfbb8632b4e2399c7f47b101bc1b3f640b95"
+    },
+    {
+      "file": "官方资料/official-player-aid-zh-Hant.pdf",
+      "sha256": "2f05738dfcae1f09e414cb4d510bb39a753b32176923457bf0ecf6ec872bf5fc"
+    },
+    {
+      "file": "官方资料/official-player-aid-en.pdf",
+      "sha256": "9ac3b220a449c4eefe17a391b411a4c029407554ec48d9cf6b2af7ebc562676b"
+    }
+  ],
+  "officialPage": "https://www.rprod.com/en/games/toy-battle",
+  "englishAidUrl": "https://cdn.svc.asmodee.net/production-rprod/storage/games/toy_battle/helpsheet/toy-en01-player-aid-mkt-1750679915Pm3l4.pdf",
+  "userAgreement": "D003, user explicitly accepted 2026-12-02",
+  "communityUnconfirmedContext": "https://www.rulespal.com/toy-battle/faq/capn-double-trigger",
+  "video": "E:/viedo/抖音2026122-668416.mp4"
+}

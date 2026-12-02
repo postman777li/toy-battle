@@ -1,0 +1,11 @@
+{
+  "phase": 2,
+  "status": "complete",
+  "gitRemote": "https://github.com/postman777li/toy-battle.git",
+  "rulesVersion": "0.1.0",
+  "acceptanceCasesDefined": 32,
+  "engineTestsImplemented": 0,
+  "rulesAndMapIdsConsistent": true,
+  "userChainAgreementRecorded": true,
+  "pushed": false
+}

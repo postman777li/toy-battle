@@ -1,0 +1,10 @@
+node_modules
+.git
+work
+官方资料
+UI素材
+coverage
+**/dist
+.env
+.env.*
+!/.env.example
