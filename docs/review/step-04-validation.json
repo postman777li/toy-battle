@@ -1,0 +1,31 @@
+{
+  "phase": 4,
+  "date": "2026-12-02",
+  "status": "passed",
+  "rulesetId": "toy-battle-video-v0.1",
+  "mapId": "castle-field-video-v1",
+  "tests": {
+    "total": 114,
+    "passed": 114,
+    "failed": 0,
+    "ruleAcceptance": 32,
+    "coverageCheck": 1,
+    "engineBoundaryChecks": 9,
+    "completeGames": 64,
+    "roomIntegration": 8
+  },
+  "checks": {
+    "typecheck": "passed",
+    "mapTopology": "passed",
+    "productionBuild": "passed"
+  },
+  "gameModesTested": [
+    "normal",
+    "beginner"
+  ],
+  "randomSimulationSeeds": [
+    1,
+    64
+  ],
+  "scope": "独立规则引擎及服务端调用入口；不代表网页对战、异地完整对局或真实数据库持久化已完成。"
+}

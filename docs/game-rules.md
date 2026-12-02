@@ -1,6 +1,6 @@
 # 玩具大乱斗规则基线 0.1.0
 
-状态：首版规则基线已冻结；游戏引擎尚未实现。地图：castle-field-video-v1。队长的多基地结算使用用户已确认的首版约定，见decisions.md D003。
+状态：首版规则基线已冻结；第四步城堡规则引擎已实现并通过32项规则验收。地图：castle-field-video-v1。队长的多基地结算使用用户已确认的首版约定，见decisions.md D003。
 
 ## 证据与名称
 
@@ -72,7 +72,7 @@
 
 maps/castle-field.json包含17个节点、24条边、8地区、14枚奖章。docs/review/castle-field-topology.png为官方原图上的标注，不是AI推测路线。坐标是目测交互锚点，正式UI可以微调命中区域；图连接与地区要求保持不变。
 
-运行node scripts/validate-castle-map.cjs验证拓扑。docs/rule-acceptance-cases.json的32个验收场景尚需规则引擎实现后逐条自动化；当前未声称已通过32条游戏规则测试。
+运行node scripts/validate-castle-map.cjs验证拓扑。docs/rule-acceptance-cases.json的32个验收场景已有逐条自动化测试并通过，见docs/review/step-04-validation.json；地图拓扑校验与游戏规则测试分别执行。
 
 ## 后续地图
 

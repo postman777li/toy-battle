@@ -8,13 +8,15 @@
 
 ## 当前进度
 
-第三步房间工程已实现：React/TypeScript 界面、Socket.IO 双人房间、邀请链接、准备状态、断线恢复。正式游戏规则引擎将在第四步实现，目前不能进行对战。
+第四步城堡规则引擎与服务端调用入口已完成，32个冻结规则场景和64局完整自动对局通过验证。第三步线上房间预览支持邀请、准备与恢复；正式对局页面将在第五步实现，当前网页尚不可对战。
+
+引擎调用见[engine-api.md](docs/engine-api.md)，验收见[第四步记录](docs/step-04-report.md)。`pnpm test:engine`可独立验证引擎。
 
 ## 本地运行与部署
 
 要求 Node 24、pnpm 11.25.0。运行 `pnpm install`，分别执行 `pnpm dev` 和 `pnpm dev:web`，打开 http://127.0.0.1:5173。
 
-`pnpm check` 执行类型检查、房间集成测试和地图校验；`pnpm build` 生成前后端生产包；`pnpm start` 启动同源服务。
+`pnpm check` 执行类型检查、规则引擎/房间测试和地图校验；`pnpm build` 生成前后端生产包；`pnpm start` 启动同源服务。
 
 Render 使用本仓库 Dockerfile、Singapore、Free、单实例、健康检查 `/health`，手动部署。第三步明确配置 `ALLOW_MEMORY_PREVIEW=true`，暂不创建付费数据库。免费服务可能休眠，首次打开需要等待唤醒；服务重启会清空预览房间。`/ready` 返回 durable:false，不能将其当作正式对局持久化。
 

@@ -2,164 +2,196 @@
   {
     "id": "SETUP-01",
     "expectation": "每色1–7和百搭各3枚，移出4枚后20枚参与游戏；起手3/4，供应17/16",
-    "implementationTestStatus": "not-implemented"
+    "implementationTestStatus": "passed",
+    "testFile": "tests/engine-acceptance.test.ts"
   },
   {
     "id": "DRAW-01",
     "expectation": "供应>=2且架<=6时抽2；架7或供应1时只抽1",
-    "implementationTestStatus": "not-implemented"
+    "implementationTestStatus": "passed",
+    "testFile": "tests/engine-acceptance.test.ts"
   },
   {
     "id": "DRAW-02",
     "expectation": "架8或供应空不能选抽取；不能回收弃置堆补供应",
-    "implementationTestStatus": "not-implemented"
+    "implementationTestStatus": "passed",
+    "testFile": "tests/engine-acceptance.test.ts"
   },
   {
     "id": "PLACE-01",
     "expectation": "空棋盘红方只能常规放T1/T2，蓝方只能常规放B1/B2",
-    "implementationTestStatus": "not-implemented"
+    "implementationTestStatus": "passed",
+    "testFile": "tests/engine-acceptance.test.ts"
   },
   {
     "id": "PLACE-02",
     "expectation": "空基地及敌兵会截断中间连接；目标本身可空或敌占",
-    "implementationTestStatus": "not-implemented"
+    "implementationTestStatus": "passed",
+    "testFile": "tests/engine-acceptance.test.ts"
   },
   {
     "id": "PLACE-03",
     "expectation": "连通自己的基地可盖任意己方兵，敌兵必须严格小于新兵",
-    "implementationTestStatus": "not-implemented"
+    "implementationTestStatus": "passed",
+    "testFile": "tests/engine-acceptance.test.ts"
   },
   {
     "id": "PLACE-04",
     "expectation": "7不能盖敌7；百搭可盖敌百搭且任何兵可盖敌百搭",
-    "implementationTestStatus": "not-implemented"
+    "implementationTestStatus": "passed",
+    "testFile": "tests/engine-acceptance.test.ts"
   },
   {
     "id": "PLACE-05",
     "expectation": "任何兵都不能放自己总部；铁钩猴攻敌总部也必须连接",
-    "implementationTestStatus": "not-implemented"
+    "implementationTestStatus": "passed",
+    "testFile": "tests/engine-acceptance.test.ts"
   },
   {
     "id": "PLACE-06",
     "expectation": "覆盖只追加顶层，底层顺序不变，无叠层上限",
-    "implementationTestStatus": "not-implemented"
+    "implementationTestStatus": "passed",
+    "testFile": "tests/engine-acceptance.test.ts"
   },
   {
     "id": "UNIT-01",
     "expectation": "小骨放下后按当时手牌空位从供应抽最多2",
-    "implementationTestStatus": "not-implemented"
+    "implementationTestStatus": "passed",
+    "testFile": "tests/engine-acceptance.test.ts"
   },
   {
     "id": "UNIT-02",
     "expectation": "队长可选择再放一枚；追加放置仍校验覆盖与连接，可连续放队长",
-    "implementationTestStatus": "not-implemented"
+    "implementationTestStatus": "passed",
+    "testFile": "tests/engine-acceptance.test.ts"
   },
   {
     "id": "UNIT-03",
     "expectation": "铁巨人只丢弃相隔一条边的可见敌兵，底层兵翻回顶层",
-    "implementationTestStatus": "not-implemented"
+    "implementationTestStatus": "passed",
+    "testFile": "tests/engine-acceptance.test.ts"
   },
   {
     "id": "UNIT-04",
     "expectation": "铁钩猴可在不连通的普通/特殊基地放置，但不能跨越力量覆盖限制",
-    "implementationTestStatus": "not-implemented"
+    "implementationTestStatus": "passed",
+    "testFile": "tests/engine-acceptance.test.ts"
   },
   {
     "id": "UNIT-05",
     "expectation": "XB-42从对手当前手牌均匀随机弃1枚，空手不执行，不向发起者暴露其余牌面",
-    "implementationTestStatus": "not-implemented"
+    "implementationTestStatus": "passed",
+    "testFile": "tests/engine-acceptance.test.ts"
   },
   {
     "id": "UNIT-06",
     "expectation": "星星抽1，供应空或架满则不执行",
-    "implementationTestStatus": "not-implemented"
+    "implementationTestStatus": "passed",
+    "testFile": "tests/engine-acceptance.test.ts"
   },
   {
     "id": "UNIT-07",
     "expectation": "罗西和百搭没有主动技能；百搭不豁免连接",
-    "implementationTestStatus": "not-implemented"
+    "implementationTestStatus": "passed",
+    "testFile": "tests/engine-acceptance.test.ts"
   },
   {
     "id": "BASE-01",
     "expectation": "城堡返还只能选择己方可见顶层的其他士兵，不能取回触发本次效果的同一枚兵",
-    "implementationTestStatus": "not-implemented"
+    "implementationTestStatus": "passed",
+    "testFile": "tests/engine-acceptance.test.ts"
   },
   {
     "id": "BASE-02",
     "expectation": "返还顶层后露出底层并即时重算控制；满8枚不能返还",
-    "implementationTestStatus": "not-implemented"
+    "implementationTestStatus": "passed",
+    "testFile": "tests/engine-acceptance.test.ts"
   },
   {
     "id": "BASE-03",
     "expectation": "原兵断开总部连接后仍留在原处并计地区控制，但不能作为未连通的新放置落点",
-    "implementationTestStatus": "not-implemented"
+    "implementationTestStatus": "passed",
+    "testFile": "tests/engine-acceptance.test.ts"
   },
   {
     "id": "BASE-04",
     "expectation": "所有队长连锁士兵技能先于地形技能，技能和地形可放弃",
-    "implementationTestStatus": "not-implemented"
+    "implementationTestStatus": "passed",
+    "testFile": "tests/engine-acceptance.test.ts"
   },
   {
     "id": "REGION-01",
     "expectation": "地区只算requiredBases，不把总部当需占领基地",
-    "implementationTestStatus": "not-implemented"
+    "implementationTestStatus": "passed",
+    "testFile": "tests/engine-acceptance.test.ts"
   },
   {
     "id": "REGION-02",
     "expectation": "MW需要U1/M1/L1/M2四个基地，河流不是跨桥道路",
-    "implementationTestStatus": "not-implemented"
+    "implementationTestStatus": "passed",
+    "testFile": "tests/engine-acceptance.test.ts"
   },
   {
     "id": "REGION-03",
     "expectation": "一次放置可完成多个地区，奖章一次性拿走，失地不退回",
-    "implementationTestStatus": "not-implemented"
+    "implementationTestStatus": "passed",
+    "testFile": "tests/engine-acceptance.test.ts"
   },
   {
     "id": "REGION-04",
     "expectation": "返还或铁巨人移除顶层暴露的下层兵也会触发区域归属重新检查",
-    "implementationTestStatus": "not-implemented"
+    "implementationTestStatus": "passed",
+    "testFile": "tests/engine-acceptance.test.ts"
   },
   {
     "id": "WIN-01",
     "expectation": "放敌总部立即胜，不继续执行士兵或基地效果",
-    "implementationTestStatus": "not-implemented"
+    "implementationTestStatus": "passed",
+    "testFile": "tests/engine-acceptance.test.ts"
   },
   {
     "id": "WIN-02",
     "expectation": "任何原子状态变更后获得第7枚奖章立即胜，剩余技能停止",
-    "implementationTestStatus": "not-implemented"
+    "implementationTestStatus": "passed",
+    "testFile": "tests/engine-acceptance.test.ts"
   },
   {
     "id": "WIN-03",
     "expectation": "轮到玩家且既不能抽也无任何合法手牌放置，按奖章结算；同分该玩家输",
-    "implementationTestStatus": "not-implemented"
+    "implementationTestStatus": "passed",
+    "testFile": "tests/engine-acceptance.test.ts"
   },
   {
     "id": "WIN-04",
     "expectation": "供应空但还有合法放置不结束；仅无合法放置但还能抽也不结束",
-    "implementationTestStatus": "not-implemented"
+    "implementationTestStatus": "passed",
+    "testFile": "tests/engine-acceptance.test.ts"
   },
   {
     "id": "SYNC-01",
     "expectation": "快照保留完整叠层、供应、移出棋子、claimedBy、效果来源实例和待处理队列；客户端只拿允许的视图",
-    "implementationTestStatus": "not-implemented"
+    "implementationTestStatus": "passed",
+    "testFile": "tests/engine-acceptance.test.ts"
   },
   {
     "id": "CHAIN-01",
     "expectation": "队长连锁的每次特殊基地放置各记1事件；全部士兵效果结束后FIFO结算，源棋子后来被覆盖不丢事件",
-    "implementationTestStatus": "not-implemented",
-    "authority": "user-agreed-chain-policy"
+    "implementationTestStatus": "passed",
+    "authority": "user-agreed-chain-policy",
+    "testFile": "tests/engine-acceptance.test.ts"
   },
   {
     "id": "CHAIN-02",
     "expectation": "城堡每次返还排除该事件源棋子实例，不把当前顶层误当来源；源后来被返还不取消已经记录的事件",
-    "implementationTestStatus": "not-implemented",
-    "authority": "user-agreed-chain-policy"
+    "implementationTestStatus": "passed",
+    "authority": "user-agreed-chain-policy",
+    "testFile": "tests/engine-acceptance.test.ts"
   },
   {
     "id": "CHAIN-03",
     "expectation": "效果可放弃、目标按执行时状态校验，赢得比赛后清空未执行队列",
-    "implementationTestStatus": "not-implemented",
-    "authority": "user-agreed-chain-policy"
+    "implementationTestStatus": "passed",
+    "authority": "user-agreed-chain-policy",
+    "testFile": "tests/engine-acceptance.test.ts"
   }
 ]

@@ -12,6 +12,7 @@
     "dev:web": "vite --config web/vite.config.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:engine": "vitest run tests/engine-acceptance.test.ts tests/engine-integrity.test.ts",
     "test:map": "node scripts/validate-castle-map.cjs",
     "build": "pnpm typecheck && vite build --config web/vite.config.ts && node scripts/build-server.mjs",
     "start": "node server/dist/main.mjs",
