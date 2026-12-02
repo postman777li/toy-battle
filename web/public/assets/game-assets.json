@@ -1,0 +1,125 @@
+{
+  "version": 5,
+  "source": "本地已有高清素材的网页派生版；不含原始视频或资料包",
+  "entries": [
+    {
+      "path": "castle-play.webp",
+      "width": 1200,
+      "height": 1908,
+      "alpha": false,
+      "bytes": 593350
+    },
+    {
+      "path": "pieces/red-1.webp",
+      "width": 240,
+      "height": 320,
+      "alpha": true,
+      "bytes": 13076
+    },
+    {
+      "path": "pieces/red-2.webp",
+      "width": 240,
+      "height": 320,
+      "alpha": true,
+      "bytes": 13074
+    },
+    {
+      "path": "pieces/red-3.webp",
+      "width": 240,
+      "height": 320,
+      "alpha": true,
+      "bytes": 22566
+    },
+    {
+      "path": "pieces/red-4.webp",
+      "width": 240,
+      "height": 320,
+      "alpha": true,
+      "bytes": 14896
+    },
+    {
+      "path": "pieces/red-5.webp",
+      "width": 240,
+      "height": 320,
+      "alpha": true,
+      "bytes": 15148
+    },
+    {
+      "path": "pieces/red-6.webp",
+      "width": 240,
+      "height": 320,
+      "alpha": true,
+      "bytes": 14378
+    },
+    {
+      "path": "pieces/red-7.webp",
+      "width": 240,
+      "height": 320,
+      "alpha": true,
+      "bytes": 22030
+    },
+    {
+      "path": "pieces/red-wild.webp",
+      "width": 240,
+      "height": 320,
+      "alpha": true,
+      "bytes": 12918
+    },
+    {
+      "path": "pieces/blue-1.webp",
+      "width": 240,
+      "height": 320,
+      "alpha": true,
+      "bytes": 11644
+    },
+    {
+      "path": "pieces/blue-2.webp",
+      "width": 240,
+      "height": 320,
+      "alpha": true,
+      "bytes": 11920
+    },
+    {
+      "path": "pieces/blue-3.webp",
+      "width": 240,
+      "height": 320,
+      "alpha": true,
+      "bytes": 13486
+    },
+    {
+      "path": "pieces/blue-4.webp",
+      "width": 240,
+      "height": 320,
+      "alpha": true,
+      "bytes": 13482
+    },
+    {
+      "path": "pieces/blue-5.webp",
+      "width": 240,
+      "height": 320,
+      "alpha": true,
+      "bytes": 13666
+    },
+    {
+      "path": "pieces/blue-6.webp",
+      "width": 240,
+      "height": 320,
+      "alpha": true,
+      "bytes": 20988
+    },
+    {
+      "path": "pieces/blue-7.webp",
+      "width": 240,
+      "height": 320,
+      "alpha": true,
+      "bytes": 12634
+    },
+    {
+      "path": "pieces/blue-wild.webp",
+      "width": 240,
+      "height": 320,
+      "alpha": true,
+      "bytes": 11404
+    }
+  ]
+}

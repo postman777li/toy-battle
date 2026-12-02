@@ -7,16 +7,19 @@ import { Server } from 'socket.io';
 import { commandSchema, type Reply } from '../../shared/src/index.js';
 import { RoomError, RoomService } from './rooms.js';
 import { MemoryRoomStore, type RoomStore } from './store.js';
-export interface AppOptions { store?: RoomStore; origins?: string[]; production?: boolean; }
+import { createDemoRouter } from './table-demo.js';
+export interface AppOptions { store?: RoomStore; origins?: string[]; production?: boolean; uiPreview?:boolean; }
 export async function createApplication(options: AppOptions = {}) {
+ const uiPreview=options.uiPreview ?? !options.production;
  const store = options.store ?? new MemoryRoomStore(); const rooms = new RoomService(store); await rooms.initialize();
  const app = express(); app.disable('x-powered-by');
  app.use((_req, res, next) => { res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Referrer-Policy', 'same-origin'); res.setHeader('X-Frame-Options', 'DENY'); if (options.production) res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' data:; connect-src 'self' wss:; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-ancestors 'none'"); next(); });
- app.get('/health', (_req, res) => { res.json({ status: 'ok', service: 'toy-battle', version: '0.3.0' }); });
+ app.get('/health', (_req, res) => { res.json({ status: 'ok', service: 'toy-battle', version: '0.5.0' }); });
  app.get('/ready', async (_req, res) => { const ready = await store.check(); res.status(ready ? 200 : 503).json({ status: ready ? 'ready' : 'unavailable', storage: store.durable ? 'postgres' : 'memory-preview', durable: store.durable, stage: 'room-preview' }); });
- app.get('/api/info', (_req, res) => { res.json({ stage: 'room-preview', durable: store.durable, version: '0.3.0' }); });
+ app.get('/api/info', (_req, res) => { res.json({ stage: uiPreview?'table-preview':'room-preview', durable: store.durable, version: '0.5.0', uiPreview }); });
+ if(uiPreview)app.use('/api/demo',createDemoRouter(options));
  const staticRoot = resolve(fileURLToPath(new URL('../../', import.meta.url)), 'web/dist');
- if (existsSync(resolve(staticRoot, 'index.html'))) { app.use(express.static(staticRoot, { maxAge: '1h', setHeaders(res, p) { if (p.endsWith('index.html')) res.setHeader('Cache-Control', 'no-cache'); } })); app.get(['/', '/room/:code'], (_req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(resolve(staticRoot, 'index.html')); }); }
+ if (existsSync(resolve(staticRoot, 'index.html'))) { app.use(express.static(staticRoot, { maxAge: '1h', setHeaders(res, p) { if (p.endsWith('index.html')) res.setHeader('Cache-Control', 'no-cache'); } })); app.get(['/', '/room/:code','/demo'], (_req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(resolve(staticRoot, 'index.html')); }); }
  const server = createServer(app);
  const io = new Server(server, { maxHttpBufferSize: 16384, pingInterval: 20000, pingTimeout: 15000, serveClient: false, allowRequest(req, done) { const origin = req.headers.origin; const allowed = !origin ? (!options.production || req.headers['sec-fetch-site'] === 'same-origin') : (options.origins?.length ? options.origins.includes(origin) : (() => { try { const u = new URL(origin); return options.production ? u.protocol === 'https:' && u.host === req.headers.host : ['localhost', '127.0.0.1'].includes(u.hostname); } catch { return false; } })()); done(null, allowed); } });
  rooms.onChange = code => { const view = rooms.publicRoom(code); if (view) io.to(code).emit('room.state', view); };

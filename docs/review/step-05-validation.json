@@ -1,0 +1,41 @@
+{
+  "phase": 5,
+  "version": "0.5.0",
+  "date": "2026-12-02",
+  "tests": {
+    "status": "passed",
+    "total": 129,
+    "newDemoTests": 15,
+    "retainedEngineAndRoomTests": 114
+  },
+  "checks": {
+    "typecheck": "passed",
+    "productionBuild": "passed",
+    "mapTopology": "passed"
+  },
+  "browser": {
+    "desktop": {
+      "width": 1440,
+      "height": 1000,
+      "boardFits": true,
+      "imagesLoaded": true
+    },
+    "mobileWidths": [
+      320,
+      390
+    ],
+    "pageHorizontalOverflow": false,
+    "visibleButtonsAtLeast44px": true,
+    "placementAndEffects": "passed",
+    "handoffHidesHandDom": "passed",
+    "refresh": "passed",
+    "stackAndEscape": "passed",
+    "flipAndLocalZoom": "passed",
+    "headquartersResultAndRestart": "passed"
+  },
+  "render": {
+    "url": "https://toy-battle-nzpy.onrender.com/demo",
+    "status": "pending-deploy"
+  },
+  "scope": "同机界面试玩，凭证授权两席；远程双座位正式对局与真实数据库恢复尚未接通。"
+}

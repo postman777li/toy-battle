@@ -1,0 +1,30 @@
+.demo-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin: 0 0 23px;
+  padding: 15px 20px;
+  color: #e8dab0;
+  text-decoration: none;
+  border: 1px solid #c8ad6c66;
+  background: #4d63443d;
+  border-radius: 7px;
+  font-size: 14px;
+}
+.demo-entry strong {
+  color: #f2d390;
+  white-space: nowrap;
+}
+.demo-entry:hover {
+  background: #6f805444;
+}
+@media (max-width: 650px) {
+  .demo-entry {
+    font-size: 14px;
+    padding: 13px;
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 6px;
+  }
+}

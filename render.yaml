@@ -12,4 +12,4 @@ services:
         value: production
       - key: ALLOW_MEMORY_PREVIEW
         value: "true"
-# 房间预览阶段使用内存；正式对局接入独立DATABASE_URL后关闭该开关。
+# 房间预览与同机界面试玩使用内存；正式对局接入独立DATABASE_URL后关闭该开关。
