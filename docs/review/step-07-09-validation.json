@@ -1,0 +1,42 @@
+{
+  "version": "0.7.0",
+  "deployedCommit": "d10996c51dce5130c9855938435c09212f171d82",
+  "deploymentId": "dep-dc7ssf3m8hqs73dh5ug0",
+  "url": "https://toy-battle-nzpy.onrender.com",
+  "testsPassed": 147,
+  "typecheck": true,
+  "build": true,
+  "mapTopology": true,
+  "storage": "postgres",
+  "durable": true,
+  "healthCheckPath": "/ready",
+  "database": "toy-battle-db",
+  "databasePlan": "free",
+  "databaseExpiry": "2027-01-01",
+  "realServerRestart": {
+    "platformEvent": "Service restarted by you",
+    "localTime": "2026-12-02 15:54 Asia/Shanghai",
+    "revision": 3,
+    "phase": "troop",
+    "sameMatch": true,
+    "samePrivateViewsAndLogs": true,
+    "deduplicatedAfterRestart": true,
+    "cleanup": true
+  },
+  "publicFullGame": {
+    "clients": 2,
+    "transport": "websocket",
+    "confirmedActions": 67,
+    "winner": "red",
+    "reason": "no-actions",
+    "privateViews": true,
+    "reconnect": true,
+    "duplicateRequest": true,
+    "rematch": true,
+    "cleanup": true
+  },
+  "sameDeviceDemoRegression": true,
+  "realDifferentNetworkDevices": "pending player verification",
+  "androidAndIphoneHardware": "not tested",
+  "otherMaps": "deferred by user"
+}

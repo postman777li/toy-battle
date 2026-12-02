@@ -16,7 +16,7 @@
 
 引擎调用见[engine-api.md](docs/engine-api.md)，验收见[第四步记录](docs/step-04-report.md)。`pnpm test:engine`可独立验证引擎。
 
-界面验收和试玩说明见[第五步记录](docs/step-05-report.md)。试玩仅在开发环境或显式ALLOW_MEMORY_PREVIEW=true时开放；当前标签页刷新可恢复，闲置2小时或重启清空。试玩凭证能操作两席，不得用于远程座位授权。
+界面验收和试玩说明见[第五步记录](docs/step-05-report.md)。试玩在开发环境或显式ENABLE_LOCAL_DEMO=true时开放；当前标签页刷新可恢复，闲置2小时或重启清空。试玩凭证能操作两席，不得用于远程座位授权。
 
 ## 本地运行与部署
 
