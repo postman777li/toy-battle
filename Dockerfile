@@ -15,6 +15,7 @@ COPY engine ./engine
 COPY scripts ./scripts
 COPY maps ./maps
 COPY tests ./tests
+COPY docs/rule-acceptance-cases.json ./docs/rule-acceptance-cases.json
 RUN pnpm build
 FROM node:24-bookworm-slim AS runtime
 WORKDIR /app
