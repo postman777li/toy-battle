@@ -28,3 +28,4 @@
     gap: 6px;
   }
 }
+.room-mode-select{display:block;width:100%;min-height:48px;border:1px solid #c6cdb9;border-radius:5px;background:#fffdf5;padding:10px;color:#304b36;font:inherit;font-size:14px}.panel .start-room{background:#a9853e;color:#fff5d5}

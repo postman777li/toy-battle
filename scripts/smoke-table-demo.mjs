@@ -6,7 +6,7 @@ let token;
 async function api(path,method='GET',body){const response=await fetch(new URL(`/api/demo${path}`,base),{method,headers:{'Content-Type':'application/json',Origin:base.origin,...(token?{Authorization:`Bearer ${token}`}:{})},...(body===undefined?{}:{body:JSON.stringify(body)}),signal:AbortSignal.timeout(20000)});if(response.status===204)return;const data=await response.json();assert.equal(response.ok,true,data.message??'Trial request failed');return data;}
 async function move(snapshot,action){return api('/action','POST',{requestId:randomUUID(),expectedRevision:snapshot.view.revision,action});}
 try{
- const health=await(await fetch(new URL('/health',base),{signal:AbortSignal.timeout(60000)})).json();assert.equal(health.version,'0.5.0');
+ const health=await(await fetch(new URL('/health',base),{signal:AbortSignal.timeout(60000)})).json();assert.match(health.version,/^0\.[56]\./);
  let s=await api('/sessions','POST',{scenario:'battle',mode:'normal'});token=s.token;
  assert.equal(s.viewer,'red');assert.equal('hand'in s.view.players.blue,false);assert.equal('supply'in s.view.players.red,false);
  const captain=s.view.players.red.hand.find(t=>t.type===2);s=await move(s,{type:'place',tileId:captain.id,target:'S1'});assert.equal(s.view.troopEffect.kind,'captain');

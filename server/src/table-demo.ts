@@ -1,3 +1,4 @@
+import { appendGameLog } from "./game-log";
 import {
   Router,
   json,
@@ -205,12 +206,10 @@ export function createDemoRouter(
   router.get("/state", (req, res) => {
     const found = identify(req);
     if (!found) {
-      res
-        .status(401)
-        .json({
-          code: "DEMO_EXPIRED",
-          message: "试玩记录已失效，请重新开一局。",
-        });
+      res.status(401).json({
+        code: "DEMO_EXPIRED",
+        message: "试玩记录已失效，请重新开一局。",
+      });
       return;
     }
     res.json(snapshot(found.s));
@@ -229,12 +228,10 @@ export function createDemoRouter(
   router.post("/action", (req, res) => {
     const found = identify(req);
     if (!found) {
-      res
-        .status(401)
-        .json({
-          code: "DEMO_EXPIRED",
-          message: "试玩记录已失效，请重新开一局。",
-        });
+      res.status(401).json({
+        code: "DEMO_EXPIRED",
+        message: "试玩记录已失效，请重新开一局。",
+      });
       return;
     }
     const parsed = moveSchema.safeParse(req.body);
@@ -250,12 +247,10 @@ export function createDemoRouter(
       cached = s.cache.get(requestId);
     if (cached) {
       if (cached.fingerprint !== fingerprint) {
-        res
-          .status(409)
-          .json({
-            code: "REQUEST_ID_REUSED",
-            message: "操作编号冲突，请重试。",
-          });
+        res.status(409).json({
+          code: "REQUEST_ID_REUSED",
+          message: "操作编号冲突，请重试。",
+        });
         return;
       }
       res.json(cached.snapshot);
@@ -271,38 +266,8 @@ export function createDemoRouter(
       const before = s.state,
         actor = before.turn,
         next = applyAuthoritativeAction(before, actor, action);
-      let message = "";
-      if (action.type === "place") {
-        const tile = before.players[actor].hand.find(
-          (t) => t.id === action.tileId,
-        )!;
-        message = `${COLOR_NAME[actor]}将${UNIT_INFO[tile.type].name}放到${NODE_NAME[action.target]}。`;
-      } else if (action.type === "draw")
-        message = `${COLOR_NAME[actor]}抽取了 ${next.players[actor].hand.length - before.players[actor].hand.length} 枚士兵。`;
-      else if (action.type === "skip")
-        message = `${COLOR_NAME[actor]}放弃了本次${before.phase === "base" ? "城堡" : "士兵"}效果。`;
-      else if (before.phase === "base") {
-        const tile = top(before, action.target!)!;
-        message = `${COLOR_NAME[actor]}从${NODE_NAME[action.target!]}拿回${UNIT_INFO[tile.type].name}。`;
-      } else if (before.troopEffect?.kind === "remove-enemy") {
-        const tile = top(before, action.target!)!;
-        message = `${COLOR_NAME[actor]}弃掉${NODE_NAME[action.target!]}的${UNIT_INFO[tile.type].name}。`;
-      } else if (before.troopEffect?.kind === "discard-random") {
-        const tile = next.discard.at(-1)!;
-        message = `${COLOR_NAME[actor]}突袭成功，对方弃置${UNIT_INFO[tile.type].name}。`;
-      } else
-        message = `${COLOR_NAME[actor]}发动技能，抽取 ${next.players[actor].hand.length - before.players[actor].hand.length} 枚士兵。`;
-      const logs = [...s.log, { id: next.revision * 10, actor, message }];
-      let i = 1;
-      for (const region of BOARD.regions)
-        if (!before.claims[region.id] && next.claims[region.id])
-          logs.push({
-            id: next.revision * 10 + i++,
-            actor: next.claims[region.id]!,
-            message: `${COLOR_NAME[next.claims[region.id]!]}控制${REGION_NAME[region.id]}，获得 ${region.medals} 枚奖章。`,
-          });
+      s.log = appendGameLog(s.log, before, next, action);
       s.state = next;
-      s.log = logs.slice(-40);
       const result = snapshot(s);
       s.cache.set(requestId, { fingerprint, snapshot: result });
       if (s.cache.size > 32) s.cache.delete(s.cache.keys().next().value!);
@@ -312,12 +277,10 @@ export function createDemoRouter(
         res.status(422).json({ code: error.code, message: error.message });
         return;
       }
-      res
-        .status(500)
-        .json({
-          code: "DEMO_UNAVAILABLE",
-          message: "试玩暂时无法处理，请稍后重试。",
-        });
+      res.status(500).json({
+        code: "DEMO_UNAVAILABLE",
+        message: "试玩暂时无法处理，请稍后重试。",
+      });
     }
   });
   router.use(
@@ -327,12 +290,10 @@ export function createDemoRouter(
         error !== null &&
         "type" in error &&
         error.type === "entity.too.large";
-      res
-        .status(tooLarge ? 413 : 400)
-        .json({
-          code: "INVALID_REQUEST",
-          message: tooLarge ? "请求内容过大。" : "请求格式不正确。",
-        });
+      res.status(tooLarge ? 413 : 400).json({
+        code: "INVALID_REQUEST",
+        message: tooLarge ? "请求内容过大。" : "请求格式不正确。",
+      });
     },
   );
   return router;

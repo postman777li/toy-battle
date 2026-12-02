@@ -8,6 +8,8 @@ import {
   type Reply,
   type RoomView,
 } from "../../shared/src/index";
+import type { MatchSnapshot } from "../../shared/src/game-protocol";
+import { DemoError } from "./game/demo-client";
 import "./style.css";
 import "./lobby-extra.css";
 const TableGame = lazy(() => import("./game/TableGame"));
@@ -25,56 +27,100 @@ function saved(): Session | null {
 function App() {
   const identity = useRef<Session | null>(saved()),
     socket = useRef<Socket | null>(null),
-    busy = useRef(false);
+    busy = useRef(false),
+    roomRef = useRef<RoomView | null>(null),
+    gameRef = useRef<MatchSnapshot | null>(null);
   const [room, setRoom] = useState<RoomView | null>(null),
+    [game, setGame] = useState<MatchSnapshot | null>(null),
     [online, setOnline] = useState(false),
     [pending, setPending] = useState(false),
     [error, setError] = useState(""),
     [notice, setNotice] = useState("");
+  const invite = location.pathname.match(/^\/room\/([A-Z2-9]{6})$/)?.[1] ?? "";
   const [nickname, setNickname] = useState(""),
-    [code, setCode] = useState(
-      location.pathname.match(/^\/room\/([A-Z2-9]{6})$/)?.[1] || "",
-    ),
-    [mode, setMode] = useState<"create" | "join">(
-      location.pathname.startsWith("/room/") ? "join" : "create",
-    );
-  function remember(s: Session | null) {
-    identity.current = s;
+    [code, setCode] = useState(invite),
+    [mode, setMode] = useState<"create" | "join">(invite ? "join" : "create"),
+    [rulesMode, setRulesMode] = useState<"normal" | "beginner">("normal");
+  function remember(value: Session | null) {
+    identity.current = value;
     try {
-      s
-        ? localStorage.setItem(KEY, JSON.stringify(s))
+      value
+        ? localStorage.setItem(KEY, JSON.stringify(value))
         : localStorage.removeItem(KEY);
     } catch {
       setNotice("浏览器未允许保存身份，关闭页面后可能无法恢复。");
     }
   }
-  async function send(command: Record<string, unknown>) {
-    if (busy.current || !socket.current?.connected) return;
+  function acceptRoom(value: RoomView | null) {
+    if (
+      value &&
+      roomRef.current?.code === value.code &&
+      value.version < roomRef.current.version
+    )
+      return;
+    roomRef.current = value;
+    setRoom(value);
+  }
+  function acceptGame(value: MatchSnapshot | null) {
+    if (value && value.roomCode !== identity.current?.roomCode) return;
+    if (
+      value &&
+      roomRef.current?.code === value.roomCode &&
+      value.roomVersion < roomRef.current.version
+    )
+      return;
+    const old = gameRef.current;
+    if (
+      value &&
+      old?.roomCode === value.roomCode &&
+      (value.roomVersion < old.roomVersion ||
+        (value.matchId === old.matchId &&
+          value.view.revision < old.view.revision))
+    )
+      return;
+    gameRef.current = value;
+    setGame(value);
+  }
+  async function command(value: Record<string, unknown>): Promise<Reply> {
+    if (busy.current)
+      throw new DemoError("BUSY", "正在处理上一个操作，请稍候。");
+    if (!socket.current?.connected)
+      throw new DemoError("DISCONNECTED", "连接已断开，正在重连。");
     busy.current = true;
     setPending(true);
     setError("");
     try {
       const reply = (await socket.current
-        .timeout(10000)
+        .timeout(15000)
         .emitWithAck("room.command", {
-          ...command,
+          ...value,
           requestId: crypto.randomUUID(),
         })) as Reply;
-      if (!reply.ok) {
-        setError(reply.message);
-        return;
-      }
+      if (!reply.ok) throw new DemoError(reply.code, reply.message);
       if (reply.session) remember(reply.session);
-      if (command.type === "leave") remember(null);
-      setRoom(reply.room);
+      if (value.type === "leave") remember(null);
+      acceptRoom(reply.room);
+      if (reply.game !== undefined) acceptGame(reply.game);
       if (reply.room)
         history.replaceState(null, "", `/room/${reply.room.code}`);
       else history.replaceState(null, "", "/");
-    } catch {
-      setError("连接暂时没有响应。请重连后再试；已保存的身份会保留。");
+      return reply;
+    } catch (e) {
+      if (e instanceof DemoError) throw e;
+      throw new DemoError(
+        "TIMEOUT",
+        "连接没有响应，请同步棋局后重试；身份已保留。",
+      );
     } finally {
       busy.current = false;
       setPending(false);
+    }
+  }
+  async function send(value: Record<string, unknown>) {
+    try {
+      await command(value);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "操作暂时无法完成，请重试。");
     }
   }
   useEffect(() => {
@@ -82,18 +128,40 @@ function App() {
     socket.current = s;
     s.on("connect", () => {
       setOnline(true);
-      if (identity.current)
-        void send({ type: "resume", session: identity.current });
+      setError("");
+      if (identity.current) {
+        if (!invite || identity.current.roomCode === invite)
+          void send({ type: "resume", session: identity.current });
+        else
+          setNotice(
+            "你还有上次房间的身份。可以恢复上次房间，或填写昵称加入这次邀请。",
+          );
+      }
     });
     s.on("disconnect", () => setOnline(false));
     s.on("connect_error", () => setError("正在连接房间服务，请稍候。"));
     s.on("room.state", (r: RoomView) => {
-      if (r?.code === identity.current?.roomCode) setRoom(r);
+      if (r?.code === identity.current?.roomCode) acceptRoom(r);
     });
+    s.on("game.state", (g: MatchSnapshot | null) => acceptGame(g));
+    s.on(
+      "room.closed",
+      ({ code, message }: { code: string; message: string }) => {
+        if (code !== identity.current?.roomCode) return;
+        remember(null);
+        acceptRoom(null);
+        acceptGame(null);
+        history.replaceState(null, "", "/");
+        setNotice(message);
+      },
+    );
     s.on("session.replaced", () => {
       s.disconnect();
+      identity.current = null;
+      acceptRoom(null);
+      acceptGame(null);
       setError(
-        "此身份已在另一个窗口恢复。请在那个窗口继续，或清除本机身份后重新加入。",
+        "此座位已在另一个窗口恢复，请在那个窗口继续。若要在此恢复，请刷新页面。",
       );
     });
     s.connect();
@@ -102,6 +170,46 @@ function App() {
     };
   }, []);
   const me = room?.players.find((p) => p.id === identity.current?.playerId);
+  const matched = (reply: Reply) => {
+    if (!reply.ok || !reply.game)
+      throw new DemoError("NO_MATCH", "尚未进入对局，请同步房间。");
+    return reply.game;
+  };
+  if (game && room)
+    return (
+      <Suspense fallback={<main role="status">正在进入棋局…</main>}>
+        <TableGame
+          key={game.matchId}
+          remote={{
+            snapshot: game,
+            connected: online,
+            busy: pending,
+            action: async (action, revision) =>
+              matched(
+                await command({
+                  type: "game-action",
+                  matchId: game.matchId,
+                  expectedRevision: revision,
+                  action,
+                }),
+              ),
+            refresh: async () => matched(await command({ type: "sync" })),
+            rematch: async () => {
+              await command({
+                type: "rematch",
+                expectedVersion: roomRef.current!.version,
+              });
+            },
+            leave: async () => {
+              await command({
+                type: "leave",
+                expectedVersion: roomRef.current!.version,
+              });
+            },
+          }}
+        />
+      </Suspense>
+    );
   async function share() {
     try {
       await navigator.clipboard.writeText(
@@ -123,7 +231,7 @@ function App() {
           {online ? "服务已连接" : "正在连接…"}
         </span>
       </header>
-      <div className="eyebrow">双人策略桌游 · 房间预览版</div>
+      <div className="eyebrow">双人策略桌游 · 远程联机测试版</div>
       <a className="demo-entry" href="/demo">
         <span>城堡场地 · 可体验选兵、放置与技能</span>
         <strong>进入同机试玩</strong>
@@ -157,7 +265,7 @@ function App() {
           <div className="map-label">
             <span>01 / CASTLE FIELD</span>
             <strong>城堡战场</strong>
-            <small>高清原版地图 · 对战功能将在下一步开放</small>
+            <small>城堡场地 · 邀请朋友实时对战</small>
           </div>
         </div>
         <aside className="panel">
@@ -204,7 +312,7 @@ function App() {
                 })}
               </div>
               <button className="secondary" onClick={share}>
-                复制邀请链接 <span>↗</span>
+                复制邀请链接
               </button>
               <button
                 disabled={!online || pending || !me}
@@ -218,9 +326,30 @@ function App() {
               >
                 {pending ? "正在同步…" : me?.ready ? "取消准备" : "我准备好了"}
               </button>
+              {me?.id === room.hostId && (
+                <button
+                  className="start-room"
+                  disabled={
+                    !online ||
+                    pending ||
+                    !room.allReady ||
+                    room.phase !== "waiting"
+                  }
+                  onClick={() =>
+                    send({ type: "start", expectedVersion: room.version })
+                  }
+                >
+                  开始对局
+                </button>
+              )}
+              <p className="room-status">
+                {room.mode === "normal"
+                  ? "正常模式 · 开启城堡效果"
+                  : "新手模式 · 关闭城堡效果"}
+              </p>
               <p className="room-status" role="status">
                 {room.allReady
-                  ? "双方准备就绪！远程对局将在下一步接通。"
+                  ? "双方准备就绪，等待房主开始对局。"
                   : "等待双方在线并准备。"}
               </p>
               <button
@@ -254,7 +383,7 @@ function App() {
                   e.preventDefault();
                   send(
                     mode === "create"
-                      ? { type: "create", nickname }
+                      ? { type: "create", nickname, mode: rulesMode }
                       : { type: "join", nickname, code },
                   );
                 }}
@@ -284,6 +413,22 @@ function App() {
                     />
                   </>
                 )}
+                {mode === "create" && (
+                  <>
+                    <label htmlFor="rules-mode">对局模式</label>
+                    <select
+                      id="rules-mode"
+                      className="room-mode-select"
+                      value={rulesMode}
+                      onChange={(e) =>
+                        setRulesMode(e.target.value as "normal" | "beginner")
+                      }
+                    >
+                      <option value="normal">正常模式 · 开启城堡效果</option>
+                      <option value="beginner">新手模式 · 关闭城堡效果</option>
+                    </select>
+                  </>
+                )}
                 <button
                   disabled={
                     pending ||
@@ -295,8 +440,8 @@ function App() {
                   {pending
                     ? "正在同步…"
                     : mode === "create"
-                      ? "创建我的房间 →"
-                      : "加入朋友的房间 →"}
+                      ? "创建我的房间"
+                      : "加入朋友的房间"}
                 </button>
               </form>
               {identity.current && (
@@ -329,16 +474,16 @@ function App() {
             </>
           )}
           <div className="preview-note">
-            <strong>当前开放：房间邀请与准备</strong>
+            <strong>邀请 → 加入 → 双方准备 → 房主开始</strong>
             <p>
-              此为联机技术预览，暂不可进行对战。预览房间在服务重启后清空，请重新创建。
+              当前为联机测试版。暂用临时存储，服务重启会清空房间与对局；断线重连可继续当前棋局。
             </p>
           </div>
         </aside>
       </section>
       <footer>
         TOY BATTLE <span>把朋友叫到同一张桌子前。</span>
-        <span>STEP 03 / ROOM PREVIEW</span>
+        <span>CASTLE FIELD / ONLINE</span>
       </footer>
     </main>
   );

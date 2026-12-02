@@ -16,6 +16,7 @@ import board from "../../../maps/castle-field.json";
 import { Board, Piece } from "./Board";
 import { Dialog } from "./Dialog";
 import { DemoError, demoClient } from "./demo-client";
+import type { RemoteTable } from "../../../shared/src/game-protocol";
 import "./game.css";
 
 const KEY = "toy-battle.table-demo.v1";
@@ -35,7 +36,7 @@ function save(token: string | null) {
     /* Trial can continue without refresh recovery. */
   }
 }
-export default function TableGame() {
+export default function TableGame({ remote }: { remote?: RemoteTable } = {}) {
   const [snapshot, setSnapshot] = useState<DemoSnapshot | null>(null),
     [loading, setLoading] = useState(true),
     [pending, setPending] = useState(false),
@@ -50,7 +51,7 @@ export default function TableGame() {
     [inspect, setInspect] = useState(false),
     [inspectNode, setInspectNode] = useState<string | null>(null),
     [modal, setModal] = useState<Modal>(null),
-    [flipped, setFlipped] = useState(false),
+    [flipped, setFlipped] = useState(remote?.snapshot.viewer === "red"),
     [zoomed, setZoomed] = useState(false);
   const [resultOpen, setResultOpen] = useState(false);
   const token = useRef<string | null>(null),
@@ -70,6 +71,10 @@ export default function TableGame() {
     if (curtain && next.view.phase !== "finished") setHandoff(true);
   };
   useEffect(() => {
+    if (remote) {
+      setLoading(false);
+      return;
+    }
     let active = true;
     const previous = stored();
     if (!previous) {
@@ -104,12 +109,59 @@ export default function TableGame() {
       active = false;
     };
   }, []);
-  async function recover() {
-    if (busy.current || !token.current) return;
+  useEffect(() => {
+    if (remote) accept(remote.snapshot);
+  }, [remote?.snapshot]);
+  const remoteBlocked = Boolean(
+    remote && (!remote.connected || remote.busy || remote.snapshot.paused),
+  );
+  const [exitOpen, setExitOpen] = useState(false);
+  const rematchRequested = Boolean(
+    remote?.snapshot.players.find((p) => p.color === remote.snapshot.viewer)
+      ?.ready,
+  );
+  async function nextRound() {
+    if (!remote) {
+      setSetup(true);
+      return;
+    }
+    if (busy.current) return;
+    busy.current = true;
+    setPending(true);
+    setResultOpen(false);
+    try {
+      await remote.rematch();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "暂时无法重开，请重试。");
+    } finally {
+      busy.current = false;
+      setPending(false);
+    }
+  }
+  async function leaveRoom() {
+    if (!remote || busy.current) return;
     busy.current = true;
     setPending(true);
     try {
-      accept(await demoClient.state(token.current), true);
+      await remote.leave();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "暂时无法退出，请重试。");
+    } finally {
+      busy.current = false;
+      setPending(false);
+    }
+  }
+  async function recover() {
+    if (busy.current || (!remote && !token.current)) return;
+    busy.current = true;
+    setPending(true);
+    try {
+      accept(
+        remote
+          ? await remote.refresh()
+          : await demoClient.state(token.current!),
+        !remote,
+      );
       setSetup(false);
       setError("");
     } catch (error) {
@@ -151,7 +203,13 @@ export default function TableGame() {
     }
   }
   async function perform(action: Action) {
-    if (busy.current || !current.current || !token.current) return;
+    if (
+      busy.current ||
+      remoteBlocked ||
+      !current.current ||
+      (!remote && !token.current)
+    )
+      return;
     const before = current.current;
     if (before.viewer !== before.view.turn) return;
     busy.current = true;
@@ -159,18 +217,18 @@ export default function TableGame() {
     setError("");
     setNotice("");
     try {
-      const next = await demoClient.action(
-        token.current,
-        before.view.revision,
-        action,
-      );
-      accept(next, next.viewer !== before.viewer);
+      const next = remote
+        ? await remote.action(action, before.view.revision)
+        : await demoClient.action(token.current!, before.view.revision, action);
+      accept(next, !remote && next.viewer !== before.viewer);
     } catch (e) {
       setError(e instanceof DemoError ? e.message : "连接没有响应，请重试。");
       if (!(e instanceof DemoError) || e.code === "STALE_STATE") {
         try {
-          const next = await demoClient.state(token.current);
-          accept(next, next.viewer !== before.viewer);
+          const next = remote
+            ? await remote.refresh()
+            : await demoClient.state(token.current!);
+          accept(next, !remote && next.viewer !== before.viewer);
           setNotice("已同步最新棋局，请继续操作。");
         } catch {
           /* Keep the last confirmed board. */
@@ -218,7 +276,7 @@ export default function TableGame() {
           ? UNIT_INFO[chosen.type].description
           : "选择一枚手牌，点击高亮位置；也可以从供应堆抽取士兵。";
   function chooseTile(tile: Tile) {
-    if (!myTurn) return;
+    if (!myTurn || remoteBlocked) return;
     setSelected(selected === tile.id ? null : tile.id);
     setDraft(null);
     setInspect(false);
@@ -227,7 +285,12 @@ export default function TableGame() {
   }
   function chooseNode(id: string) {
     if (pending) return;
-    if (!myTurn || inspect || (!chosen && !effect?.targets.length)) {
+    if (
+      remoteBlocked ||
+      !myTurn ||
+      inspect ||
+      (!chosen && !effect?.targets.length)
+    ) {
       setInspectNode(id);
       return;
     }
@@ -263,7 +326,7 @@ export default function TableGame() {
           <>
             <button
               className="gold-button"
-              disabled={pending}
+              disabled={pending || remoteBlocked}
               onClick={() => perform(draft)}
             >
               {pending
@@ -274,7 +337,7 @@ export default function TableGame() {
             </button>
             <button
               className="quiet-button"
-              disabled={pending}
+              disabled={pending || remoteBlocked}
               onClick={() => setDraft(null)}
             >
               取消选择
@@ -285,7 +348,7 @@ export default function TableGame() {
             {effect.canResolve && !effect.targets.length && (
               <button
                 className="gold-button"
-                disabled={pending}
+                disabled={pending || remoteBlocked}
                 onClick={() => perform({ type: "resolve" })}
               >
                 发动效果
@@ -293,7 +356,7 @@ export default function TableGame() {
             )}
             <button
               className="quiet-button"
-              disabled={pending}
+              disabled={pending || remoteBlocked}
               onClick={() => perform({ type: "skip" })}
             >
               放弃本次效果
@@ -302,7 +365,7 @@ export default function TableGame() {
         ) : view?.phase !== "finished" ? (
           <button
             className="gold-button"
-            disabled={pending || !view?.legal.draw}
+            disabled={pending || remoteBlocked || !view?.legal.draw}
             onClick={() => perform({ type: "draw" })}
           >
             抽取士兵{" "}
@@ -311,8 +374,12 @@ export default function TableGame() {
             </span>
           </button>
         ) : (
-          <button className="gold-button" onClick={() => setSetup(true)}>
-            再来一局
+          <button
+            className="gold-button"
+            disabled={pending || remoteBlocked || rematchRequested}
+            onClick={nextRound}
+          >
+            {rematchRequested ? "已申请，等待对方" : "再来一局"}
           </button>
         )}
       </div>
@@ -325,24 +392,35 @@ export default function TableGame() {
         <small>玩具大乱斗</small>
       </a>
       <span className="trial-label">
-        同机试玩<span>远程对局将在下一步开放</span>
+        {remote ? "远程双人对局" : "同机试玩"}
+        <span>{remote ? `房间 ${remote.snapshot.roomCode}` : "独立试玩"}</span>
       </span>
       <nav aria-label="对局工具">
         <button className="quiet-button" onClick={() => setModal("rules")}>
           规则
         </button>
-        {view && !handoff && (
+        {!remote && view && !handoff && (
           <button
             className="quiet-button"
-            disabled={pending}
+            disabled={pending || remoteBlocked}
             onClick={() => setSetup(true)}
           >
             新的一局
           </button>
         )}
-        <a className="exit-link" href="/">
-          返回大厅
-        </a>
+        {remote ? (
+          <button
+            className="quiet-button"
+            disabled={pending || remote.busy || !remote.connected}
+            onClick={() => setExitOpen(true)}
+          >
+            离开房间
+          </button>
+        ) : (
+          <a className="exit-link" href="/">
+            返回大厅
+          </a>
+        )}
       </nav>
     </header>
   );
@@ -416,7 +494,7 @@ export default function TableGame() {
       {token.current && !view && (
         <button
           className="gold-button setup-start"
-          disabled={pending}
+          disabled={pending || remoteBlocked}
           onClick={recover}
         >
           重试恢复上次试玩
@@ -424,7 +502,7 @@ export default function TableGame() {
       )}
       <button
         className="gold-button setup-start"
-        disabled={pending}
+        disabled={pending || remoteBlocked}
         onClick={start}
       >
         {pending ? "正在摆好棋盘…" : "摆好棋盘"}
@@ -432,8 +510,24 @@ export default function TableGame() {
     </>
   );
   return (
-    <main className="table-app">
+    <main className={`table-app ${remote ? "remote-table" : ""}`}>
       {header}
+      {remote && (
+        <div className="remote-status" role="status">
+          <span>
+            {!remote.connected
+              ? "连接断开，正在重连…"
+              : remote.snapshot.paused
+                ? "对方离线，棋局暂停，等待重连。"
+                : view?.phase === "finished" && rematchRequested
+                  ? "已申请再来一局，等待朋友同意。"
+                  : `你是${COLOR_NAME[remote.snapshot.viewer]} · 双方实时同步`}
+          </span>
+          {!remote.snapshot.durable && (
+            <small>临时测试：服务重启会清空对局</small>
+          )}
+        </div>
+      )}
       {loading ? (
         <div className="table-loading" role="status">
           正在准备棋桌…
@@ -496,7 +590,11 @@ export default function TableGame() {
                       <h2>
                         {COLOR_NAME[color]}
                         <small>
-                          {viewer === color ? "当前操作方" : "另一方"}
+                          {remote
+                            ? `${remote.snapshot.players.find((p) => p.color === color)?.nickname ?? COLOR_NAME[color]}${viewer === color ? " · 你" : ""}`
+                            : viewer === color
+                              ? "当前操作方"
+                              : "另一方"}
                         </small>
                       </h2>
                       <strong className="medal-total">
@@ -699,6 +797,7 @@ export default function TableGame() {
                       aria-pressed={selected === tile.id}
                       disabled={
                         pending ||
+                        remoteBlocked ||
                         !myTurn ||
                         view.phase === "finished" ||
                         (view.phase !== "turn" && effect?.kind !== "captain")
@@ -788,8 +887,7 @@ export default function TableGame() {
                 </p>
               </section>
               <p className="rule-footnote">
-                地区奖章领取后不退回。断线不直接判负。多次城堡触发顺序采用本项目已确认的
-                FIFO 约定。
+                地区奖章领取后不退回。断线不直接判负。同一回合多次触发城堡时，按放置先后依次处理。
               </p>
             </div>
           ) : modal === "units" ? (
@@ -868,12 +966,13 @@ export default function TableGame() {
             <div>
               <button
                 className="gold-button"
+                disabled={pending || remoteBlocked || rematchRequested}
                 onClick={() => {
                   setResultOpen(false);
-                  setSetup(true);
+                  void nextRound();
                 }}
               >
-                再来一局
+                {rematchRequested ? "已申请，等待对方" : "再来一局"}
               </button>
               <button
                 className="review-button"
@@ -883,6 +982,25 @@ export default function TableGame() {
               </button>
             </div>
           </div>
+        </Dialog>
+      )}
+      {remote && exitOpen && (
+        <Dialog
+          title="离开房间？"
+          onClose={() => {
+            if (!pending) setExitOpen(false);
+          }}
+        >
+          <p className="dialog-intro">
+            退出将结束当前房间或释放座位，不会判任何一方输赢。若只是暂离，关闭页面即可，重连后可以继续。
+          </p>
+          <button
+            className="gold-button"
+            disabled={pending || remoteBlocked}
+            onClick={leaveRoom}
+          >
+            确认离开房间
+          </button>
         </Dialog>
       )}
       {view && inspectNode && (
