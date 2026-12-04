@@ -1,0 +1,41 @@
+{
+  "version": "0.8.0",
+  "date": "2026-12-04",
+  "deployedCode": "8f90d170b789608363b97392a38bff9ea2e60af6",
+  "url": "https://toy-battle-nzpy.onrender.com",
+  "testsPassed": 160,
+  "build": true,
+  "postgresReady": true,
+  "offlineExpiryMinutes": 5,
+  "publicFeatureSmoke": {
+    "undoConsent": true,
+    "drawRejected": true,
+    "drawAgreed": true,
+    "resign": true,
+    "scoreAcrossRematches": true,
+    "duplicateScorePrevented": true,
+    "leaveWhilePeerOffline": true,
+    "staleVersionLeave": true,
+    "newRoomSameConnection": true,
+    "privateViews": true,
+    "cleanup": true
+  },
+  "browser": {
+    "undoAndDraw": true,
+    "halfPointScore": true,
+    "activePeerOfflineExit": true,
+    "refreshDoesNotReturnToOldRoom": true,
+    "sameBrowserNewRoom": true
+  },
+  "publicCompleteGame": {
+    "actions": 66,
+    "winner": "red",
+    "reason": "no-actions",
+    "reconnect": true,
+    "deduplication": true,
+    "rematch": true,
+    "privateViews": true,
+    "cleanup": true
+  },
+  "scope": "自动客户端来自同一电脑；不替代真实异地双设备验收。"
+}
