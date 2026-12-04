@@ -113,9 +113,17 @@ export default function TableGame({ remote }: { remote?: RemoteTable } = {}) {
     if (remote) accept(remote.snapshot);
   }, [remote?.snapshot]);
   const remoteBlocked = Boolean(
-    remote && (!remote.connected || remote.busy || remote.snapshot.paused),
+    remote && (!remote.connected || remote.busy || remote.snapshot.paused || remote.snapshot.proposal),
   );
   const [exitOpen, setExitOpen] = useState(false);
+  const [resignOpen,setResignOpen]=useState(false);
+  async function matchControl(operation:'request-undo'|'offer-draw'|'resign'|'cancel-proposal'|boolean) {
+    if (!remote || busy.current) return;
+    busy.current=true;setPending(true);setError('');
+    try { if(typeof operation==='boolean')await remote.answer(operation);else await remote.control(operation);setResignOpen(false); }
+    catch(e){setError(e instanceof Error?e.message:'操作失败，请重试。');}
+    finally{busy.current=false;setPending(false);}
+  }
   const rematchRequested = Boolean(
     remote?.snapshot.players.find((p) => p.color === remote.snapshot.viewer)
       ?.ready,
@@ -139,7 +147,7 @@ export default function TableGame({ remote }: { remote?: RemoteTable } = {}) {
     }
   }
   async function leaveRoom() {
-    if (!remote || busy.current) return;
+    if (!remote) return;
     busy.current = true;
     setPending(true);
     try {
@@ -260,7 +268,7 @@ export default function TableGame({ remote }: { remote?: RemoteTable } = {}) {
         : [];
   const myTurn = Boolean(view && view.turn === viewer);
   const stageTitle = view?.result
-    ? `${COLOR_NAME[view.result.winner]}获胜`
+    ? (view.result.winner ? `${COLOR_NAME[view.result.winner]}获胜` : '双方和棋')
     : view && !myTurn
       ? `等待${COLOR_NAME[view.turn]}行动`
       : effect
@@ -411,7 +419,6 @@ export default function TableGame({ remote }: { remote?: RemoteTable } = {}) {
         {remote ? (
           <button
             className="quiet-button"
-            disabled={pending || remote.busy || !remote.connected}
             onClick={() => setExitOpen(true)}
           >
             离开房间
@@ -512,6 +519,24 @@ export default function TableGame({ remote }: { remote?: RemoteTable } = {}) {
   return (
     <main className={`table-app ${remote ? "remote-table" : ""}`}>
       {header}
+      {remote && (
+        <section className="match-controls" aria-label="房间计分与对局操作">
+          <strong>房间比分：红方 {remote.snapshot.score.red} : {remote.snapshot.score.blue} 蓝方</strong>
+          <small>已完成 {remote.snapshot.score.games} 局 · 和棋 {remote.snapshot.score.draws} 局 · 胜1分 / 和0.5分</small>
+          {!view?.result && <div>
+            <button disabled={pending || remoteBlocked || !remote.snapshot.canUndo} onClick={()=>void matchControl('request-undo')}>申请悔棋</button>
+            <button disabled={pending || remoteBlocked} onClick={()=>void matchControl('offer-draw')}>申请和棋</button>
+            <button disabled={pending || remote.busy || !remote.connected} onClick={()=>setResignOpen(true)}>认输</button>
+          </div>}
+          <small>悔棋撤回最近一整回合（含技能），需对方同意；对方行动后不可撤回。</small>
+          {remote.snapshot.proposal && <div className="match-proposal" role="alert">
+            <strong>{remote.snapshot.proposal.from===remote.snapshot.viewer?'你已申请':'对方申请'}{remote.snapshot.proposal.kind==='undo'?'悔棋':'和棋'}，等待处理。</strong>
+            {remote.snapshot.proposal.from===remote.snapshot.viewer
+              ? <button disabled={pending || remote.busy || !remote.connected} onClick={()=>void matchControl('cancel-proposal')}>取消申请</button>
+              : <><button disabled={pending || remote.busy || !remote.connected || remote.snapshot.paused} onClick={()=>void matchControl(true)}>同意</button><button disabled={pending || remote.busy || !remote.connected || remote.snapshot.paused} onClick={()=>void matchControl(false)}>拒绝</button></>}
+          </div>}
+        </section>
+      )}
       {remote && (
         <div className="remote-status" role="status">
           <span>
@@ -945,7 +970,7 @@ export default function TableGame({ remote }: { remote?: RemoteTable } = {}) {
       )}
       {view?.result && resultOpen && (
         <Dialog
-          title={`${COLOR_NAME[view.result.winner]}获胜`}
+          title={view.result.winner?`${COLOR_NAME[view.result.winner]}获胜`:'双方和棋'}
           onClose={() => setResultOpen(false)}
         >
           <div className="result-card">
@@ -984,6 +1009,13 @@ export default function TableGame({ remote }: { remote?: RemoteTable } = {}) {
           </div>
         </Dialog>
       )}
+      {remote && resignOpen && (
+        <Dialog title="确认认输？" onClose={()=>{if(!pending)setResignOpen(false);}}>
+          <p>认输后本局立即结束，对方得 1 分，无需对方同意。</p>
+          <button className="gold-button" disabled={pending || remote.busy || !remote.connected} onClick={()=>void matchControl('resign')}>确认认输</button>
+          <button className="review-button" disabled={pending} onClick={()=>setResignOpen(false)}>继续对局</button>
+        </Dialog>
+      )}
       {remote && exitOpen && (
         <Dialog
           title="离开房间？"
@@ -992,11 +1024,10 @@ export default function TableGame({ remote }: { remote?: RemoteTable } = {}) {
           }}
         >
           <p className="dialog-intro">
-            退出将结束当前房间或释放座位，不会判任何一方输赢。若只是暂离，关闭页面即可，重连后可以继续。
+            离开后返回大厅，当前对局取消，不计输赢。短暂断线可以恢复；双方离线5分钟后房间过期。
           </p>
           <button
             className="gold-button"
-            disabled={pending || remoteBlocked}
             onClick={leaveRoom}
           >
             确认离开房间

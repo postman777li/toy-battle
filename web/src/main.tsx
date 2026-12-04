@@ -30,6 +30,7 @@ function App() {
     busy = useRef(false),
     roomRef = useRef<RoomView | null>(null),
     gameRef = useRef<MatchSnapshot | null>(null);
+  const epoch=useRef(0), leaving=useRef(false);
   const [room, setRoom] = useState<RoomView | null>(null),
     [game, setGame] = useState<MatchSnapshot | null>(null),
     [online, setOnline] = useState(false),
@@ -41,7 +42,7 @@ function App() {
     [code, setCode] = useState(invite),
     [mode, setMode] = useState<"create" | "join">(invite ? "join" : "create"),
     [rulesMode, setRulesMode] = useState<"normal" | "beginner">("normal");
-  const [service, setService] = useState<{durable: boolean; offlineExpiryHours: number; uiPreview: boolean} | null>(null);
+  const [service, setService] = useState<{durable: boolean; offlineExpiryMinutes: number; uiPreview: boolean} | null>(null);
   useEffect(() => { void fetch('/api/info').then(r => r.ok ? r.json() : null).then(setService).catch(() => {}); }, []);
   function remember(value: Session | null) {
     identity.current = value;
@@ -84,6 +85,7 @@ function App() {
     setGame(value);
   }
   async function command(value: Record<string, unknown>): Promise<Reply> {
+    const generation=epoch.current;
     if (busy.current)
       throw new DemoError("BUSY", "正在处理上一个操作，请稍候。");
     if (!socket.current?.connected)
@@ -98,7 +100,13 @@ function App() {
           ...value,
           requestId: crypto.randomUUID(),
         })) as Reply;
-      if (!reply.ok) throw new DemoError(reply.code, reply.message);
+      if (generation!==epoch.current) throw new DemoError('CANCELLED','已离开原房间。');
+      if (!reply.ok) {
+        if (value.type==='resume' && ['ROOM_NOT_FOUND','SESSION_EXPIRED'].includes(reply.code)) {
+          remember(null);acceptRoom(null);acceptGame(null);history.replaceState(null,'','/');setMode('create');setCode('');
+        }
+        throw new DemoError(reply.code, reply.message);
+      }
       if (reply.session) remember(reply.session);
       if (value.type === "leave") remember(null);
       acceptRoom(reply.room);
@@ -114,8 +122,20 @@ function App() {
         "连接没有响应，请同步棋局后重试；身份已保留。",
       );
     } finally {
-      busy.current = false;
-      setPending(false);
+      if (generation===epoch.current) { busy.current = false;setPending(false); }
+    }
+  }
+  async function leaveToHome() {
+    if (leaving.current) return;
+    leaving.current=true;epoch.current++;busy.current=true;
+    const s=socket.current;
+    remember(null);acceptGame(null);acceptRoom(null);
+    history.replaceState(null,'','/');setMode('create');setCode('');setError('');setNotice('已离开房间，可以创建新对局。');setPending(true);
+    try {
+      if(s?.connected) await s.timeout(5000).emitWithAck('room.command',{type:'leave',requestId:crypto.randomUUID()});
+    } catch { /* Local exit must work even if the server or peer is offline. */ }
+    finally {
+      s?.disconnect();leaving.current=false;busy.current=false;setPending(false);s?.connect();
     }
   }
   async function send(value: Record<string, unknown>) {
@@ -133,13 +153,13 @@ function App() {
       setError("");
       // An interrupted command may still be waiting for its acknowledgement.
       while (busy.current && s.connected) await new Promise(r => setTimeout(r, 50));
-      if (!s.connected) return;
+      if (!s.connected || leaving.current) return;
       if (identity.current) {
-        if (!invite || identity.current.roomCode === invite)
+        if ((roomRef.current || invite) && (!invite || identity.current.roomCode === invite))
           void send({ type: "resume", session: identity.current });
         else
           setNotice(
-            "你还有上次房间的身份。可以恢复上次房间，或填写昵称加入这次邀请。",
+            "你可以创建新房间，也可以手动恢复尚未过期的上次房间。",
           );
       }
     });
@@ -189,6 +209,8 @@ function App() {
             snapshot: game,
             connected: online,
             busy: pending,
+            control:async(operation)=>{await command({type:'match-control',operation,matchId:gameRef.current!.matchId,expectedRevision:gameRef.current!.view.revision});},
+            answer:async(accept)=>{const g=gameRef.current!;await command({type:'proposal-answer',matchId:g.matchId,expectedRevision:g.view.revision,proposalId:g.proposal?.id,accept});},
             action: async (action, revision) =>
               matched(
                 await command({
@@ -205,12 +227,7 @@ function App() {
                 expectedVersion: roomRef.current!.version,
               });
             },
-            leave: async () => {
-              await command({
-                type: "leave",
-                expectedVersion: roomRef.current!.version,
-              });
-            },
+            leave: leaveToHome,
           }}
         />
       </Suspense>
@@ -359,10 +376,8 @@ function App() {
               </p>
               <button
                 className="text-button"
-                disabled={pending || !online}
-                onClick={() =>
-                  send({ type: "leave", expectedVersion: room.version })
-                }
+                disabled={leaving.current}
+                onClick={leaveToHome}
               >
                 离开房间
               </button>
@@ -482,7 +497,7 @@ function App() {
             <strong>邀请 → 加入 → 双方准备 → 房主开始</strong>
             <p>
               {service?.durable
-                ? `棋局自动保存，刷新、断线或服务器重启后可恢复。双方离线超过${service.offlineExpiryHours / 24}天的房间自动过期，请保留本浏览器的身份。`
+                ? `短暂断线可恢复。双方离线${service.offlineExpiryMinutes}分钟后房间过期；返回大厅可直接开新房间，也可手动恢复旧房间。`
                 : '当前暂用临时存储，服务重启会清空房间与对局；断线重连可继续当前棋局。'}
             </p>
           </div>

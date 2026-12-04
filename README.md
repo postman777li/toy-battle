@@ -8,6 +8,8 @@
 
 ## 当前进度
 
+0.8.0：修复对方离线时无法离开房间，大厅不再强制恢复旧局；双方离线5分钟过期。新增悔棋/和棋申请（需对方同意）、认输及房间累计积分（胜1分、和棋各0.5分，再来一局保留）。悔棋撤回最近整回合，限对方尚未行动且本局未结束。
+
 城堡远程双人对局已可玩，第七与第九步合并交付持久化和发布，其他地图暂停扩展。147项测试通过，包含32个规则场景、64局引擎对局及4局完整协议对局。
 
 [打开远程联机](https://toy-battle-nzpy.onrender.com/)。
@@ -26,7 +28,7 @@
 
 Render使用Dockerfile、Singapore、Free、单实例、手动部署。`/health`显示版本，`/ready`检查数据库，持久化部署返回durable:true。免费服务可能休眠，首次打开需要等待唤醒。
 
-配置本项目独立Postgres的DATABASE_URL，ALLOW_MEMORY_PREVIEW=false，ENABLE_LOCAL_DEMO=true保留同机试玩。启动自动迁移，动作保存成功后才确认。刷新与重启后用原浏览器身份恢复；双方离线7天后房间过期。免费数据库2027-01-01到期，届时需迁移或升级。公网来源使用RENDER_EXTERNAL_URL，自定义域名设置PUBLIC_BASE_URL或TRUSTED_ORIGINS。配置、备份与回退见[运行说明](docs/operations.md)。
+配置本项目独立Postgres的DATABASE_URL，ALLOW_MEMORY_PREVIEW=false，ENABLE_LOCAL_DEMO=true保留同机试玩。启动自动迁移，动作保存成功后才确认。刷新与重启后用原浏览器身份恢复；双方离线5分钟后房间过期。免费数据库2027-01-01到期，届时需迁移或升级。公网来源使用RENDER_EXTERNAL_URL，自定义域名设置PUBLIC_BASE_URL或TRUSTED_ORIGINS。配置、备份与回退见[运行说明](docs/operations.md)。
 
 邀请地址只含房间码，会话凭证仅在当前浏览器本地保存，服务端保存摘要。不要将两位玩家放在同一个浏览器配置中当作两种身份；第二位请用朋友的设备或独立浏览器配置。清除本机身份只清除该浏览器凭证，不释放服务端旧座位。
 

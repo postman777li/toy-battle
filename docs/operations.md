@@ -6,14 +6,20 @@
 
 每个已确认动作原子写入本项目独立Postgres，包含洗牌顺序、双方手牌、叠层、奖章、技能队列、日志及成功请求记录。刷新或服务器重启后，使用原浏览器保存的席位凭证恢复；不要清理网站数据。换浏览器不会自动拥有原座位。断线暂停，不自动判负。主动离开会取消正在进行的房间。
 
-双方离线168小时后过期，按小时清理；在线房间保留。有效期可由ROOM_IDLE_HOURS配置。手动退出与超时删除只作用于该房间。
+双方离线5分钟后过期，每15秒清理；加入/恢复时也即时检查。在线房间保留。有效期由ROOM_IDLE_MINUTES配置（默认5分钟）。大厅不再自动恢复旧房间，可直接创建新局或手动恢复。离开按钮在对方离线时仍可用，本机立即清除旧席位并返回大厅；后端无法连接时也能退出。
+
+## 朋友对局操作
+
+申请悔棋需要对方同意，撤回自己最近一整回合（含技能）；对方已行动或本局已结束时不可撤回。申请期间暂停落子，可拒绝或取消。撤回恢复完整私有状态但版本继续递增，不在网络中发布撤回快照。
+
+申请和棋也需要对方同意，双方各0.5分；拒绝后继续。认输无需对方同意或在线，对方获1分。自然获胜同样1分。房间显示累计积分、局数和和棋数，再来一局保留计分；离开结束房间不把未完成局计作输赢。计分、申请和撤回状态都随房间快照保存。
 
 ## Render配置
 
 服务：srv-dc7q2vd9fdbs73c0q2mg，Singapore，Docker，Free，单实例，手动发布。
 数据库：toy-battle-db / dpg-dc7snkek1f9s73b5h63g-a，Postgres 18，Singapore，Free。平台显示2027-01-01到期，届时必须迁移或自行升级；本次没有开通付费资源。
 
-DATABASE_URL只填Render环境变量，使用本数据库内网连接串；禁止提交连接串或复用其他游戏数据库。NODE_ENV=production、ALLOW_MEMORY_PREVIEW=false、ENABLE_LOCAL_DEMO=true、ROOM_IDLE_HOURS=168。HOST=0.0.0.0，端口读PORT。启用同机试玩不影响正式房间私有授权，其数据仍是临时内存。
+DATABASE_URL只填Render环境变量，使用本数据库内网连接串；禁止提交连接串或复用其他游戏数据库。NODE_ENV=production、ALLOW_MEMORY_PREVIEW=false、ENABLE_LOCAL_DEMO=true、ROOM_IDLE_MINUTES=5（未设置时默认5分钟，旧ROOM_IDLE_HOURS不再使用）。HOST=0.0.0.0，端口读PORT。启用同机试玩不影响正式房间私有授权，其数据仍是临时内存。
 
 /health检查进程版本；/ready检查数据库，失败返回503；/api/info显示存储和过期策略，不含秘密。启动自动执行幂等001-rooms.sql迁移。数据库不可用时，正式服务不能悄悄回退内存；写入失败不确认动作，可同步后重试。错误日志仅记录事件名和动作类别，不打印手牌或连接串。
 
@@ -23,11 +29,13 @@ DATABASE_URL只填Render环境变量，使用本数据库内网连接串；禁�
 
 发布前pnpm check和pnpm build，确认无活跃朋友对局，再手动部署main。保持单实例，不在运行中替换规则或地图版本。快照包含引擎规则、地图和schema版本；不兼容时停止启动，禁止强行清空数据库。
 
-回退使用Render上一条已验证的0.7版本部署，保留同一DATABASE_URL。不要回退到0.6内存配置冒充恢复成功。升级表结构前先导出备份；本版只使用幂等建表，没有破坏性迁移。备份可在可信本地安装Postgres工具后运行pg_dump，连接通过环境变量传入，产物含隐藏手牌与身份摘要，不进入仓库或公开分享。
+0.8新增认输、和棋终局和房间计分字段，不能直接回退至旧0.7解析器。修复应前滚发布；必须回退时先备份并提供兼容快照迁移，禁止通过清空数据库强行启动。不要回退到0.6内存配置冒充恢复成功。升级表结构前先导出备份；本版仍只使用幂等建表。备份可在可信本地安装Postgres工具后运行pg_dump，连接通过环境变量传入，产物含隐藏手牌与身份摘要，不进入仓库或公开分享。
 
 ## 验收命令
 
 node scripts/smoke-online-game.mjs https://toy-battle-nzpy.onrender.com
+
+node scripts/smoke-match-controls.mjs https://toy-battle-nzpy.onrender.com
 
 node scripts/smoke-restart.mjs https://toy-battle-nzpy.onrender.com
 

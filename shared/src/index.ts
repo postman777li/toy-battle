@@ -19,6 +19,8 @@ const session = z
   })
   .strict();
 export const commandSchema = z.discriminatedUnion("type", [
+  z.object({type:z.literal('match-control'),requestId,matchId:z.string().uuid(),expectedRevision:z.number().int().nonnegative(),operation:z.enum(['request-undo','offer-draw','resign','cancel-proposal'])}).strict(),
+  z.object({type:z.literal('proposal-answer'),requestId,matchId:z.string().uuid(),expectedRevision:z.number().int().nonnegative(),proposalId:z.string().uuid(),accept:z.boolean()}).strict(),
   z
     .object({
       type: z.literal("create"),
@@ -41,7 +43,7 @@ export const commandSchema = z.discriminatedUnion("type", [
     .object({
       type: z.literal("leave"),
       requestId,
-      expectedVersion: z.number().int().nonnegative(),
+      expectedVersion: z.number().int().nonnegative().optional(),
     })
     .strict(),
   z
@@ -79,6 +81,7 @@ export interface PlayerView {
   online: boolean;
 }
 export interface RoomView {
+  score: {red:number;blue:number;draws:number;games:number};
   code: string;
   version: number;
   hostId: string;

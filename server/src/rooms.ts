@@ -59,6 +59,7 @@ const roomSchema = z
     hostId: z.string().uuid(),
     createdAt: z.number(),
     lastActiveAt: z.number().optional(),
+    score:z.object({red:z.number().nonnegative(),blue:z.number().nonnegative(),draws:z.number().int().nonnegative(),games:z.number().int().nonnegative()}).strict().default({red:0,blue:0,draws:0,games:0}),
     players: z.array(playerSchema).min(1).max(2),
     mode: z.enum(["normal", "beginner"]).default("normal"),
     match: z
@@ -66,6 +67,8 @@ const roomSchema = z
         id: z.string().uuid(),
         state: stateSchema,
         log: z.array(logSchema).max(40),
+        undo:z.object({actor:z.enum(['red','blue']),state:stateSchema,log:z.array(logSchema).max(40)}).strict().nullable().default(null),
+        proposal:z.object({id:z.string().uuid(),kind:z.enum(['undo','draw']),from:z.enum(['red','blue'])}).strict().nullable().default(null),
       })
       .strict()
       .nullable()
@@ -105,7 +108,7 @@ export class RoomService {
   private now() { return (this.options.now ?? Date.now)(); }
   private expired(room: Room) {
     return room.players.every(p => !p.online) &&
-      this.now() - (room.lastActiveAt ?? room.createdAt) >= (this.options.idleTtlMs ?? 7 * 86400000);
+      this.now() - (room.lastActiveAt ?? room.createdAt) >= (this.options.idleTtlMs ?? 5 * 60000);
   }
   async initialize() {
     await this.store.initialize();
@@ -120,6 +123,7 @@ export class RoomService {
         throw new Error("Invalid saved room roster");
       if (room.match) {
         room.match.state = restoreGame(room.match.state);
+        if (room.match.undo) room.match.undo.state=restoreGame(room.match.undo.state);
         if (room.players.length !== 2 || room.mode !== room.match.state.mode)
           throw new Error("Invalid saved match roster");
       }
@@ -136,6 +140,7 @@ export class RoomService {
   }
   private view(room: Room): RoomView {
     return {
+      score:structuredClone(room.score),
       code: room.code,
       version: room.version,
       hostId: room.hostId,
@@ -173,6 +178,9 @@ export class RoomService {
       p = r?.players.find((p) => p.id === b?.playerId);
     if (!r?.match || !p) return null;
     return {
+      score:structuredClone(r.score),
+      proposal:structuredClone(r.match.proposal),
+      canUndo:!r.match.state.result && r.match.undo?.actor===p.color,
       roomCode: r.code,
       roomVersion: r.version,
       matchId: r.match.id,
@@ -221,8 +229,25 @@ export class RoomService {
       log: [
         { id: 0, actor: state.turn, message: "双方已就位，新的城堡对局开始。" },
       ],
+      undo:null,
+      proposal:null,
     };
     room.players.forEach((p) => (p.ready = false));
+  }
+  private recordScore(room:Room) {
+    const result=room.match!.state.result!;
+    room.score.games++;
+    if (result.winner) room.score[result.winner]++;
+    else { room.score.red+=0.5;room.score.blue+=0.5;room.score.draws++; }
+  }
+  private conclude(room:Room,winner:'red'|'blue'|null,reason:'resignation'|'agreed-draw') {
+    const match=room.match!;
+    match.state=restoreGame({...match.state,revision:match.state.revision+1,phase:'finished',troopEffect:null,baseQueue:[],result:winner?{winner,loser:winner==='red'?'blue':'red',reason:'resignation'}:{winner:null,loser:null,reason:'agreed-draw'}});
+    match.proposal=null;match.undo=null;
+    match.log.push({id:match.state.revision,actor:winner??match.state.turn,message:reason==='agreed-draw'?'双方同意和棋，本局各得0.5分。':'一方认输，本局结束，胜方得1分。'});
+    match.log=match.log.slice(-40);
+    room.players.forEach(p=>p.ready=false);
+    this.recordScore(room);
   }
   execute(socketId: string, command: Command): Promise<Reply> {
     return this.serial(async () => {
@@ -257,9 +282,11 @@ export class RoomService {
             mode: command.mode ?? "normal",
             match: null,
             receipts: [],
+            score:{red:0,blue:0,draws:0,games:0},
           };
         } else {
           room = this.get(command.code);
+          if (this.expired(room)) { await this.store.remove(room.code);this.rooms.delete(room.code);this.onChange(room.code);throw new RoomError('ROOM_NOT_FOUND','房间已过期，请重新创建。'); }
           if (room.players.length >= 2 || room.match)
             throw new RoomError("ROOM_FULL", "房间已经坐满两位玩家。");
         }
@@ -329,7 +356,44 @@ export class RoomService {
           throw new RoomError("REQUEST_ID_REUSED", "请求编号冲突，请重试。");
         return this.replyFor(socketId);
       }
-      if (command.type === "game-action") {
+      if (command.type === "match-control" || command.type === "proposal-answer") {
+        if (!room.match || room.match.id!==command.matchId) throw new RoomError('STALE_MATCH','对局已更换，请同步棋局。');
+        const match=room.match;
+        if (match.state.result) throw new RoomError('MATCH_FINISHED','本局已结束。');
+        if (match.state.revision!==command.expectedRevision) throw new RoomError('STALE_STATE','棋局已更新，请同步后重试。');
+        if (command.type==='match-control') {
+          if (command.operation==='resign') {
+            this.conclude(room,member.color==='red'?'blue':'red','resignation');
+          } else if (command.operation==='cancel-proposal') {
+            if (!match.proposal || match.proposal.from!==member.color) throw new RoomError('NO_PROPOSAL','没有你发起的申请。');
+            match.proposal=null;
+          } else {
+            if (!room.players.every(p=>p.online)) throw new RoomError('PEER_OFFLINE','请等待对方上线。');
+            if (match.proposal) throw new RoomError('PROPOSAL_PENDING','请先处理当前申请。');
+            if (command.operation==='request-undo' && match.undo?.actor!==member.color) throw new RoomError('UNDO_UNAVAILABLE','只能撤回自己最近一回合，且对方尚未行动。');
+            match.proposal={id:randomUUID(),kind:command.operation==='request-undo'?'undo':'draw',from:member.color};
+          }
+        } else {
+          const proposal=match.proposal;
+          if (!proposal || proposal.id!==command.proposalId) throw new RoomError('NO_PROPOSAL','申请已失效。');
+          if (proposal.from===member.color) throw new RoomError('PEER_ONLY','需要对方同意，不能自己批准。');
+          if (!room.players.every(p=>p.online)) throw new RoomError('PEER_OFFLINE','请等待双方上线。');
+          if (command.accept) {
+            if (proposal.kind==='draw') this.conclude(room,null,'agreed-draw');
+            else {
+              if (!match.undo || match.undo.actor!==proposal.from) throw new RoomError('UNDO_UNAVAILABLE','该回合已无法撤回。');
+              const revision=match.state.revision+1;
+              match.state=restoreGame({...structuredClone(match.undo.state),revision});
+              match.log=structuredClone(match.undo.log);
+              match.log.push({id:revision,actor:proposal.from,message:'双方同意悔棋，已撤回最近一整回合（含技能）。'});
+              match.log=match.log.slice(-40);
+              match.undo=null;
+            }
+          }
+          match.proposal=null;
+        }
+        room.version++;
+      } else if (command.type === "game-action") {
         if (!room.match || room.match.id !== command.matchId)
           throw new RoomError("STALE_MATCH", "对局已经更换，请同步当前棋局。");
         if (!room.players.every((p) => p.online))
@@ -343,6 +407,7 @@ export class RoomService {
             "棋局已更新，请根据最新状态重试。",
           );
         const before = room.match.state;
+        if (room.match.proposal) throw new RoomError('PROPOSAL_PENDING','请先同意、拒绝或取消申请。');
         let next: GameState;
         try {
           next = applyAuthoritativeAction(before, member.color, command.action);
@@ -350,6 +415,8 @@ export class RoomService {
           if (e instanceof RuleError) throw new RoomError(e.code, e.message);
           throw e;
         }
+        if (!room.match.undo || room.match.undo.actor!==member.color || room.match.undo.state.turnNumber!==before.turnNumber)
+          room.match.undo={actor:member.color,state:structuredClone(before),log:structuredClone(room.match.log)};
         room.match.log = appendGameLog(
           room.match.log,
           before,
@@ -357,16 +424,16 @@ export class RoomService {
           command.action,
         );
         room.match.state = next;
-        if (next.result) room.players.forEach((p) => (p.ready = false));
+        if (next.result) { room.players.forEach((p) => (p.ready = false)); this.recordScore(room); room.match.undo=null; }
         room.version++;
       } else {
-        if (room.version !== command.expectedVersion)
+        if (command.type !== 'leave' && room.version !== command.expectedVersion)
           throw new RoomError(
             "STALE_STATE",
             "房间已更新，请根据最新状态重试。",
           );
         if (command.type === "leave") {
-          if (room.match && !room.match.state.result) {
+          if (room.match) {
             await this.store.remove(room.code);
             this.rooms.delete(room.code);
             for (const [id, binding] of this.bindings)

@@ -11,6 +11,9 @@ export interface TableSnapshot {
   log: GameLog[];
 }
 export interface MatchSnapshot extends TableSnapshot {
+  score: {red:number;blue:number;draws:number;games:number};
+  proposal: {id:string;kind:'undo'|'draw';from:'red'|'blue'} | null;
+  canUndo: boolean;
   roomCode: string;
   roomVersion: number;
   matchId: string;
@@ -19,6 +22,8 @@ export interface MatchSnapshot extends TableSnapshot {
   durable: boolean;
 }
 export interface RemoteTable {
+  control: (operation:'request-undo'|'offer-draw'|'resign'|'cancel-proposal') => Promise<void>;
+  answer: (accept:boolean) => Promise<void>;
   snapshot: MatchSnapshot;
   connected: boolean;
   busy: boolean;

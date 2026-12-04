@@ -35,7 +35,7 @@ export async function createApplication(options: AppOptions = {}) {
     next();
   });
   app.get("/health", (_req, res) => {
-    res.json({ status: "ok", service: "toy-battle", version: "0.7.0" });
+    res.json({ status: "ok", service: "toy-battle", version: "0.8.0" });
   });
   app.get("/ready", async (_req, res) => {
     const ready = await store.check();
@@ -50,8 +50,9 @@ export async function createApplication(options: AppOptions = {}) {
     res.json({
       stage: store.durable ? "castle-online" : "multiplayer-preview",
       durable: store.durable,
-      version: "0.7.0",
-      offlineExpiryHours: (options.roomOptions?.idleTtlMs ?? 7 * 86400000) / 3600000,
+      version: "0.8.0",
+      offlineExpiryHours: (options.roomOptions?.idleTtlMs ?? 5 * 60000) / 3600000,
+      offlineExpiryMinutes: (options.roomOptions?.idleTtlMs ?? 5 * 60000) / 60000,
       uiPreview,
     });
   });
@@ -223,7 +224,7 @@ export async function createApplication(options: AppOptions = {}) {
   });
   const cleanupTimer = setInterval(() => {
     void rooms.pruneExpired().catch(() => console.error(JSON.stringify({event:"room_cleanup_failed"})));
-  }, 3600000);
+  }, 15000);
   cleanupTimer.unref();
   const close = async () => {
     clearInterval(cleanupTimer);

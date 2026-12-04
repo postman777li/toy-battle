@@ -106,6 +106,8 @@ export const EFFECT_INFO: Record<
   },
 };
 export const RESULT_NAME = {
+  resignation: "认输结算，本局结束",
+  "agreed-draw": "双方同意和棋",
   headquarters: "成功攻入对方总部",
   medals: "率先获得 7 枚奖章",
   "no-actions": "一方已无合法动作，按奖章与平局规则结算",

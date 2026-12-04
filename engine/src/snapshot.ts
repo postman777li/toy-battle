@@ -68,7 +68,7 @@ export function restoreGame(raw: unknown): GameState {
         fail("INVALID_SNAPSHOT", "快照手牌或供应归属错误。");
   if (
     (state.phase === "finished") !== Boolean(state.result) ||
-    (state.result?.winner === state.result?.loser && state.result !== null)
+    (state.result?.winner === state.result?.loser && state.result !== null && state.result.reason !== "agreed-draw")
   )
     fail("INVALID_SNAPSHOT", "快照终局状态不一致。");
   if (

@@ -77,14 +77,12 @@ export const stateSchema = z
     troopEffect: troopEffect.nullable(),
     baseQueue: z.array(baseEvent),
     eventSequence: z.number().int().nonnegative(),
-    result: z
-      .object({
+    result: z.union([z.object({
         winner: color,
         loser: color,
-        reason: z.enum(["headquarters", "medals", "no-actions"]),
+        reason: z.enum(["headquarters", "medals", "no-actions", "resignation"]),
       })
-      .strict()
-      .nullable(),
+      .strict(), z.object({winner:z.null(),loser:z.null(),reason:z.literal("agreed-draw")}).strict()]).nullable(),
   })
   .strict();
 export type GameState = z.infer<typeof stateSchema>;

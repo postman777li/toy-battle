@@ -132,7 +132,7 @@ export function troopUsable(state: GameState): boolean {
 export function finish(
   state: GameState,
   winner: Color,
-  reason: NonNullable<GameState["result"]>["reason"],
+  reason: Exclude<NonNullable<GameState["result"]>["reason"], "agreed-draw">,
 ) {
   state.result = { winner, loser: other(winner), reason };
   state.phase = "finished";
